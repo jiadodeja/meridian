@@ -1,36 +1,253 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ATS for Candidates
+
+A candidate-facing Applicant Tracking System (ATS) built as a CS 490 Capstone Project.
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router) + TypeScript
+- **Styling:** Tailwind CSS v4 + shadcn/ui
+- **Database:** PostgreSQL via Supabase
+- **ORM:** Prisma
+- **Auth:** Supabase Auth
+- **AI:** Vercel AI SDK + OpenAI
+- **Forms:** react-hook-form + zod
+- **Testing:** Jest + React Testing Library + Playwright
+- **Package Manager:** pnpm
+
+---
+
+## Prerequisites
+
+Make sure you have the following installed before starting:
+
+- [Node.js](https://nodejs.org/) v18 or higher
+- [pnpm](https://pnpm.io/installation): install with `npm install -g pnpm`
+- A [Supabase](https://supabase.com/) account and project
+
+---
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone the repository
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repo-url>
+cd ats
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> **Note:** `pnpm create next-app` was used to bootstrap this project initially and is already committed to the repo. Teammates cloning the repo do not need to run it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Install dependencies
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm install
+```
 
-## Learn More
+This also runs `husky` automatically to set up git hooks.
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Set up environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy the example file and fill in your values:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp .env.example .env.local
+```
 
-## Deploy on Vercel
+You also need a separate `.env` file for the Prisma CLI (it reads this file directly during migrations):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+cp .env.example .env
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open both files and fill in the values. See [Environment Variables](#environment-variables) below for where to find each value.
+
+> **Never commit `.env` or `.env.local`.** They are gitignored. Only `.env.example` is committed.
+
+### 4. Generate the Prisma client
+
+```bash
+pnpm db:generate
+```
+
+This reads `prisma/schema.prisma` and generates the type-safe Prisma client into `node_modules/@prisma/client`. Run this whenever the schema changes.
+
+### 5. Run database migrations
+
+```bash
+pnpm db:migrate
+```
+
+This connects to your Supabase database using `DIRECT_URL` and creates all tables defined in the Prisma schema. You will be prompted to name the migration (e.g. `init`).
+
+### 6. Install Playwright browsers (for e2e tests)
+
+```bash
+pnpx playwright install
+```
+
+Only needs to be run once.
+
+### 7. Start the development server
+
+```bash
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Environment Variables
+
+Both `.env` and `.env.local` must contain the same database variables. `.env` is read by the Prisma CLI. `.env.local` is read by Next.js at runtime.
+
+| Variable                        | Where to find it                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase Dashboard → Project Settings → API                                                                   |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Dashboard → Project Settings → API                                                                   |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Supabase Dashboard → Project Settings → API                                                                   |
+| `DATABASE_URL`                  | Supabase Dashboard → Project Settings → Database → Connection string → **Transaction pooler** (port **6543**) |
+| `DIRECT_URL`                    | Supabase Dashboard → Project Settings → Database → Connection string → **Direct connection** (port **5432**)  |
+| `OPENAI_API_KEY`                | [platform.openai.com](https://platform.openai.com/)                                                           |
+| `NEXT_PUBLIC_APP_URL`           | `http://localhost:3000` for local dev                                                                         |
+
+### Important: Connection string format
+
+Supabase provides two connection strings and both are required:
+
+```env
+# Runtime queries — Transaction pooler via PgBouncer, port 6543
+DATABASE_URL="postgresql://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres?pgbouncer=true&schema=public"
+
+# Migrations only — Direct connection, port 5432
+DIRECT_URL="postgresql://postgres:[password]@db.[project-ref].supabase.com:5432/postgres?schema=public"
+```
+
+> **Common mistake:** Using port `5432` on the pooler host (`pooler.supabase.com`) for `DATABASE_URL` will cause a `FATAL: Tenant or user not found` error. The pooler host only accepts connections on port `6543`.
+
+---
+
+## Available Scripts
+
+### Development
+
+```bash
+pnpm dev              # Start development server
+pnpm build            # Build for production
+pnpm start            # Start production server
+```
+
+### Code quality
+
+```bash
+pnpm lint             # Run ESLint
+pnpm lint:fix         # Run ESLint and auto-fix issues
+pnpm format           # Format all files with Prettier
+pnpm format:check     # Check formatting without writing
+pnpm type-check       # Run TypeScript compiler check without emitting
+```
+
+### Testing
+
+```bash
+pnpm test             # Run unit tests
+pnpm test:watch       # Run unit tests in watch mode
+pnpm test:coverage    # Run unit tests with coverage report
+pnpm test:e2e         # Run Playwright end-to-end tests
+```
+
+### Database
+
+```bash
+pnpm db:generate      # Regenerate Prisma client after schema changes
+pnpm db:migrate       # Create and run a new migration (uses DIRECT_URL)
+pnpm db:push          # Push schema changes without migration history (dev only)
+pnpm db:studio        # Open Prisma Studio GUI to browse your database
+```
+
+---
+
+## Project Structure
+
+```
+ats/
+├── app/                  # Next.js App Router pages and layouts
+├── prisma/
+│   └── schema.prisma     # Database schema — all domain models defined here
+├── public/               # Static assets
+├── .env.example          # Environment variable template (safe to commit)
+├── .husky/
+│   └── pre-commit        # Runs lint-staged before every commit
+├── jest.config.ts        # Jest configuration
+├── jest.setup.ts         # Jest global setup (jest-dom matchers)
+└── package.json
+```
+
+---
+
+## Database Schema
+
+The Prisma schema defines the following domain models:
+
+| Model             | Description                                                  |
+| ----------------- | ------------------------------------------------------------ |
+| `User`            | App-level user, mirrors Supabase `auth.users` by UUID        |
+| `Profile`         | Candidate background data (1:1 with User)                    |
+| `Experience`      | Employment and project entries under a Profile               |
+| `Education`       | Education entries under a Profile                            |
+| `Skill`           | Skills with category and proficiency under a Profile         |
+| `Job`             | A tracked job application with stage, priority, and deadline |
+| `JobActivity`     | Timeline events per Job (interviews, notes, stage changes)   |
+| `Document`        | A named resume or cover letter owned by a User               |
+| `DocumentVersion` | A specific version of a Document                             |
+| `JobDocumentLink` | Join table linking a Job to a DocumentVersion                |
+
+After any changes to `prisma/schema.prisma`, run:
+
+```bash
+pnpm db:generate    # Regenerate the client
+pnpm db:migrate     # Apply changes to the database
+```
+
+---
+
+## Git Workflow
+
+This project uses **husky** and **lint-staged** to enforce code quality on every commit.
+
+On each commit, staged files are automatically:
+
+- Linted and auto-fixed (`next lint --fix`) for `.ts` / `.tsx` files
+- Formatted (`prettier --write`) for all file types
+
+If lint errors cannot be auto-fixed, the commit will be blocked until they are resolved.
+
+Recommended branch workflow:
+
+1. Create a feature branch per story: `git checkout -b feature/your-story`
+2. Commit your changes
+3. Open a pull request
+4. Merge only after CI checks pass
+
+---
+
+## Troubleshooting
+
+**`FATAL: Tenant or user not found` during migration**
+
+- Check that `DATABASE_URL` uses port `6543` (not `5432`) on the pooler host
+- Check that `DIRECT_URL` uses the direct host (`db.[project-ref].supabase.com`) on port `5432`
+
+**`P1001: Can't reach database server` during migration**
+
+- Your Supabase project may be paused. Check the dashboard and restore it if needed.
+- Check Project Settings → Network for IP restrictions and add your IP if needed
+
+**`pnpm db:generate` fails**
+
+- Make sure `pnpm install` has been run first
+- Make sure `prisma/schema.prisma` exists
+
+**Husky hooks not running**
+
+- Run `pnpm prepare` once to initialize husky after cloning
