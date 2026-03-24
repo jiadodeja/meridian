@@ -1,0 +1,20 @@
+# Build outputs
+.next/
+out/
+build/
+
+# Dependencies
+node_modules/
+
+# Generated files
+.env*
+pnpm-lock.yaml
+*.tsbuildinfo
+next-env.d.ts
+
+# Prisma generated client
+prisma/generated/
+
+# Playwright
+playwright-report/
+test-results/
