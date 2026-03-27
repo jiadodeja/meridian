@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "type-check": "tsc --noEmit",
@@ -62,11 +62,11 @@
     "typescript": "^5"
   },
   "lint-staged": {
-    "*.{ts,tsx}": [
-      "next lint --fix",
+    "*.{ts,tsx,js,jsx,mjs}": [
+      "eslint --fix",
       "prettier --write"
     ],
-    "*.{js,mjs,json,md,css}": [
+    "*.{json,md,css}": [
       "prettier --write"
     ]
   }
