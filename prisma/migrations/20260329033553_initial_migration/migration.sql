@@ -1,6 +1,6 @@
 -- CreateTable
 CREATE TABLE "users" (
-    "id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
     "email" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -10,8 +10,8 @@ CREATE TABLE "users" (
 
 -- CreateTable
 CREATE TABLE "profiles" (
-    "id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
     "first_name" TEXT,
@@ -32,8 +32,8 @@ CREATE TABLE "profiles" (
 
 -- CreateTable
 CREATE TABLE "experiences" (
-    "id" TEXT NOT NULL,
-    "profile_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "profile_id" UUID NOT NULL,
     "type" TEXT NOT NULL DEFAULT 'employment',
     "title" TEXT NOT NULL,
     "organization" TEXT,
@@ -52,8 +52,8 @@ CREATE TABLE "experiences" (
 
 -- CreateTable
 CREATE TABLE "education" (
-    "id" TEXT NOT NULL,
-    "profile_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "profile_id" UUID NOT NULL,
     "institution" TEXT NOT NULL,
     "degree" TEXT,
     "field" TEXT,
@@ -69,8 +69,8 @@ CREATE TABLE "education" (
 
 -- CreateTable
 CREATE TABLE "skills" (
-    "id" TEXT NOT NULL,
-    "profile_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "profile_id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "category" TEXT,
     "proficiency" TEXT,
@@ -83,8 +83,8 @@ CREATE TABLE "skills" (
 
 -- CreateTable
 CREATE TABLE "jobs" (
-    "id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
     "title" TEXT NOT NULL,
     "company" TEXT NOT NULL,
     "location" TEXT,
@@ -106,8 +106,8 @@ CREATE TABLE "jobs" (
 
 -- CreateTable
 CREATE TABLE "job_activities" (
-    "id" TEXT NOT NULL,
-    "job_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "job_id" UUID NOT NULL,
     "type" TEXT NOT NULL,
     "description" TEXT,
     "scheduled_at" TIMESTAMP(3),
@@ -120,8 +120,8 @@ CREATE TABLE "job_activities" (
 
 -- CreateTable
 CREATE TABLE "documents" (
-    "id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "type" TEXT NOT NULL,
     "tag" TEXT,
@@ -133,8 +133,8 @@ CREATE TABLE "documents" (
 
 -- CreateTable
 CREATE TABLE "document_versions" (
-    "id" TEXT NOT NULL,
-    "document_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "document_id" UUID NOT NULL,
     "label" TEXT NOT NULL,
     "status" TEXT NOT NULL DEFAULT 'Draft',
     "content" TEXT,
@@ -148,9 +148,9 @@ CREATE TABLE "document_versions" (
 
 -- CreateTable
 CREATE TABLE "job_document_links" (
-    "id" TEXT NOT NULL,
-    "job_id" TEXT NOT NULL,
-    "document_version_id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
+    "job_id" UUID NOT NULL,
+    "document_version_id" UUID NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "job_document_links_pkey" PRIMARY KEY ("id")

@@ -17,7 +17,7 @@ datasource db {
 // user data and mirrors the Supabase auth user by UUID.
 // ---------------------------------------------------------------------------
 model User {
-  id        String   @id // matches auth.users.id (UUID from Supabase)
+  id        String   @id @db.Uuid // mirrors auth.users.id
   email     String   @unique
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -31,12 +31,10 @@ model User {
 
 // ---------------------------------------------------------------------------
 // Profile
-// One-to-one with User. Stores all candidate background data used for
-// AI generation and document workflows.
 // ---------------------------------------------------------------------------
 model Profile {
-  id        String   @id @default(cuid())
-  userId    String   @unique @map("user_id")
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -49,8 +47,8 @@ model Profile {
   website   String?
 
   // Professional summary
-  headline  String?
-  summary   String?
+  headline String?
+  summary  String?
 
   // Career preferences
   targetRoles     String[] @map("target_roles")
@@ -68,23 +66,22 @@ model Profile {
 
 // ---------------------------------------------------------------------------
 // Experience
-// Employment and project entries under a profile.
 // ---------------------------------------------------------------------------
 model Experience {
-  id          String    @id @default(cuid())
-  profileId   String    @map("profile_id")
-  type        String    @default("employment") // "employment" | "project"
-  title       String
+  id           String    @id @default(uuid()) @db.Uuid
+  profileId    String    @map("profile_id") @db.Uuid
+  type         String    @default("employment")
+  title        String
   organization String?
-  location    String?
-  startDate   DateTime? @map("start_date")
-  endDate     DateTime? @map("end_date")
-  current     Boolean   @default(false)
-  description String?
-  bullets     String[]
-  sortOrder   Int       @default(0) @map("sort_order")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  location     String?
+  startDate    DateTime? @map("start_date")
+  endDate      DateTime? @map("end_date")
+  current      Boolean   @default(false)
+  description  String?
+  bullets      String[]
+  sortOrder    Int       @default(0) @map("sort_order")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
@@ -95,8 +92,8 @@ model Experience {
 // Education
 // ---------------------------------------------------------------------------
 model Education {
-  id          String    @id @default(cuid())
-  profileId   String    @map("profile_id")
+  id          String    @id @default(uuid()) @db.Uuid
+  profileId   String    @map("profile_id") @db.Uuid
   institution String
   degree      String?
   field       String?
@@ -116,14 +113,14 @@ model Education {
 // Skill
 // ---------------------------------------------------------------------------
 model Skill {
-  id         String   @id @default(cuid())
-  profileId  String   @map("profile_id")
-  name       String
-  category   String?
+  id          String   @id @default(uuid()) @db.Uuid
+  profileId   String   @map("profile_id") @db.Uuid
+  name        String
+  category    String?
   proficiency String?
-  sortOrder  Int      @default(0) @map("sort_order")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
@@ -132,28 +129,27 @@ model Skill {
 
 // ---------------------------------------------------------------------------
 // Job
-// One job entry per application a user is tracking.
 // ---------------------------------------------------------------------------
 model Job {
-  id          String    @id @default(cuid())
-  userId      String    @map("user_id")
-  title       String
-  company     String
-  location    String?
-  stage       String    @default("Interested") // Interested | Applied | Interview | Offer | Rejected | Archived
-  priority    Boolean   @default(false)
-  deadline    DateTime?
-  appliedAt   DateTime? @map("applied_at")
-  description String?
-  compensation String?
-  recruiterNotes String? @map("recruiter_notes")
-  notes       String?
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  title          String
+  company        String
+  location       String?
+  stage          String    @default("Interested")
+  priority       Boolean   @default(false)
+  deadline       DateTime?
+  appliedAt      DateTime? @map("applied_at")
+  description    String?
+  compensation   String?
+  recruiterNotes String?   @map("recruiter_notes")
+  notes          String?
   stageChangedAt DateTime? @map("stage_changed_at")
-  outcomeAt   DateTime? @map("outcome_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  outcomeAt      DateTime? @map("outcome_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   activities       JobActivity[]
   jobDocumentLinks JobDocumentLink[]
 
@@ -162,17 +158,16 @@ model Job {
 
 // ---------------------------------------------------------------------------
 // JobActivity
-// Timeline events for a job: interviews, follow-ups, status changes.
 // ---------------------------------------------------------------------------
 model JobActivity {
-  id          String   @id @default(cuid())
-  jobId       String   @map("job_id")
-  type        String   // "interview" | "note" | "stage_change" | "follow_up" | "outcome"
+  id          String    @id @default(uuid()) @db.Uuid
+  jobId       String    @map("job_id") @db.Uuid
+  type        String
   description String?
   scheduledAt DateTime? @map("scheduled_at")
   completedAt DateTime? @map("completed_at")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
@@ -181,15 +176,13 @@ model JobActivity {
 
 // ---------------------------------------------------------------------------
 // Document
-// A named document owned by a user (resume or cover letter).
-// Has one or more DocumentVersions.
 // ---------------------------------------------------------------------------
 model Document {
-  id        String   @id @default(cuid())
-  userId    String   @map("user_id")
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
   name      String
-  type      String   // "resume" | "cover_letter"
-  tag       String?  // "General" | "Frontend" | "Backend" | "Data" etc.
+  type      String
+  tag       String?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -201,19 +194,17 @@ model Document {
 
 // ---------------------------------------------------------------------------
 // DocumentVersion
-// A specific version of a document. Content stored as text; file uploads
-// stored via Supabase Storage with a reference path.
 // ---------------------------------------------------------------------------
 model DocumentVersion {
-  id          String   @id @default(cuid())
-  documentId  String   @map("document_id")
-  label       String   // e.g. "v1", "v2 - Backend Focus"
-  status      String   @default("Draft") // "Draft" | "Ready" | "Archived"
-  content     String?  // rich text / plain text content
-  storagePath String?  @map("storage_path") // Supabase Storage path for uploads
-  isAiGenerated Boolean @default(false) @map("is_ai_generated")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  documentId    String   @map("document_id") @db.Uuid
+  label         String
+  status        String   @default("Draft")
+  content       String?
+  storagePath   String?  @map("storage_path")
+  isAiGenerated Boolean  @default(false) @map("is_ai_generated")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   document         Document          @relation(fields: [documentId], references: [id], onDelete: Cascade)
   jobDocumentLinks JobDocumentLink[]
@@ -223,12 +214,11 @@ model DocumentVersion {
 
 // ---------------------------------------------------------------------------
 // JobDocumentLink
-// Join table linking a Job to a specific DocumentVersion.
 // ---------------------------------------------------------------------------
 model JobDocumentLink {
-  id                String   @id @default(cuid())
-  jobId             String   @map("job_id")
-  documentVersionId String   @map("document_version_id")
+  id                String   @id @default(uuid()) @db.Uuid
+  jobId             String   @map("job_id") @db.Uuid
+  documentVersionId String   @map("document_version_id") @db.Uuid
   createdAt         DateTime @default(now()) @map("created_at")
 
   job             Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
