@@ -1,0 +1,232 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// User
+// Supabase Auth manages the auth.users table. This table holds app-level
+// user data and mirrors the Supabase auth user by UUID.
+// ---------------------------------------------------------------------------
+model User {
+  id        String   @id @db.Uuid // mirrors auth.users.id
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile   Profile?
+  jobs      Job[]
+  documents Document[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Profile
+// ---------------------------------------------------------------------------
+model Profile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Identity and contact
+  firstName String? @map("first_name")
+  lastName  String? @map("last_name")
+  phone     String?
+  location  String?
+  linkedIn  String? @map("linked_in")
+  website   String?
+
+  // Avatar
+  avatarUrl String? @map("avatar_url")
+
+  // Professional summary
+  headline String?
+  summary  String?
+
+  // Career preferences
+  targetRoles     String[] @map("target_roles")
+  targetLocations String[] @map("target_locations")
+  workMode        String?  @map("work_mode")
+  salaryNote      String?  @map("salary_note")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experiences Experience[]
+  education   Education[]
+  skills      Skill[]
+
+  @@map("profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Experience
+// ---------------------------------------------------------------------------
+model Experience {
+  id           String    @id @default(uuid()) @db.Uuid
+  profileId    String    @map("profile_id") @db.Uuid
+  type         String    @default("employment")
+  title        String
+  organization String?
+  location     String?
+  startDate    DateTime? @map("start_date")
+  endDate      DateTime? @map("end_date")
+  current      Boolean   @default(false)
+  description  String?
+  bullets      String[]
+  sortOrder    Int       @default(0) @map("sort_order")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("experiences")
+}
+
+// ---------------------------------------------------------------------------
+// Education
+// ---------------------------------------------------------------------------
+model Education {
+  id          String    @id @default(uuid()) @db.Uuid
+  profileId   String    @map("profile_id") @db.Uuid
+  institution String
+  degree      String?
+  field       String?
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  gpa         String?
+  honors      String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("education")
+}
+
+// ---------------------------------------------------------------------------
+// Skill
+// ---------------------------------------------------------------------------
+model Skill {
+  id          String   @id @default(uuid()) @db.Uuid
+  profileId   String   @map("profile_id") @db.Uuid
+  name        String
+  category    String?
+  proficiency String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("skills")
+}
+
+// ---------------------------------------------------------------------------
+// Job
+// ---------------------------------------------------------------------------
+model Job {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  title          String
+  company        String
+  location       String?
+  stage          String    @default("Interested")
+  priority       Boolean   @default(false)
+  deadline       DateTime?
+  appliedAt      DateTime? @map("applied_at")
+  description    String?
+  compensation   String?
+  recruiterNotes String?   @map("recruiter_notes")
+  notes          String?
+  stageChangedAt DateTime? @map("stage_changed_at")
+  outcomeAt      DateTime? @map("outcome_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities       JobActivity[]
+  jobDocumentLinks JobDocumentLink[]
+
+  @@map("jobs")
+}
+
+// ---------------------------------------------------------------------------
+// JobActivity
+// ---------------------------------------------------------------------------
+model JobActivity {
+  id          String    @id @default(uuid()) @db.Uuid
+  jobId       String    @map("job_id") @db.Uuid
+  type        String
+  description String?
+  scheduledAt DateTime? @map("scheduled_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("job_activities")
+}
+
+// ---------------------------------------------------------------------------
+// Document
+// ---------------------------------------------------------------------------
+model Document {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  type      String
+  tag       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions DocumentVersion[]
+
+  @@map("documents")
+}
+
+// ---------------------------------------------------------------------------
+// DocumentVersion
+// ---------------------------------------------------------------------------
+model DocumentVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  documentId    String   @map("document_id") @db.Uuid
+  label         String
+  status        String   @default("Draft")
+  content       String?
+  storagePath   String?  @map("storage_path")
+  isAiGenerated Boolean  @default(false) @map("is_ai_generated")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  document         Document          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  jobDocumentLinks JobDocumentLink[]
+
+  @@map("document_versions")
+}
+
+// ---------------------------------------------------------------------------
+// JobDocumentLink
+// ---------------------------------------------------------------------------
+model JobDocumentLink {
+  id                String   @id @default(uuid()) @db.Uuid
+  jobId             String   @map("job_id") @db.Uuid
+  documentVersionId String   @map("document_version_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  job             Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  documentVersion DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, documentVersionId])
+  @@map("job_document_links")
+}
