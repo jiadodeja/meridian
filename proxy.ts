@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Redirect unauthenticated users away from protected routes.
-  if (!user && pathname.startsWith("/dashboard")) {
+  if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/settings"))) {
     return redirect("/login");
   }
 

@@ -1,11 +1,12 @@
 import { LayoutDashboard, FileText, User, Settings } from "lucide-react";
+import Link from "next/link";
 import LogoutButton from "@/components/logout-button";
 
 const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard },
-  { label: "Document Library", icon: FileText },
-  { label: "Profile", icon: User },
-  { label: "Settings", icon: Settings },
+  { label: "Dashboard", icon: LayoutDashboard, href: null },
+  { label: "Document Library", icon: FileText, href: null },
+  { label: "Profile", icon: User, href: null },
+  { label: "Settings", icon: Settings, href: "/settings" },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -18,17 +19,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span className="text-base font-bold tracking-tight">ATS for Candidates</span>
         </div>
 
-        {/* Nav items — no links yet, just structure */}
+        {/* Nav items — Settings is linked; others are placeholders until their routes exist */}
         <nav className="flex flex-1 flex-col gap-1 p-3">
-          {navItems.map(({ label, icon: Icon }) => (
-            <div
-              key={label}
-              className="text-muted-foreground flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium"
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </div>
-          ))}
+          {navItems.map(({ label, icon: Icon, href }) =>
+            href ? (
+              <Link
+                key={label}
+                href={href}
+                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors"
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </Link>
+            ) : (
+              <div
+                key={label}
+                className="text-muted-foreground flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium"
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </div>
+            )
+          )}
         </nav>
 
         {/* Logout pinned to bottom */}
