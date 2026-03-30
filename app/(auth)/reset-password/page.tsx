@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -9,7 +10,14 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -134,6 +142,18 @@ export default function ResetPasswordPage(): React.JSX.Element {
           </div>
         </Form>
       </CardContent>
+
+      <CardFooter>
+        <p className="text-muted-foreground text-sm">
+          Remember your password?{" "}
+          <Link
+            href="/login"
+            className="text-primary font-semibold underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
+      </CardFooter>
     </Card>
   );
 }
