@@ -12,11 +12,13 @@ import { POST } from "@/app/api/auth/reset-password/route";
 // Mocks
 // ---------------------------------------------------------------------------
 const mockUpdateUser = jest.fn();
+const mockSignOut = jest.fn();
 jest.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: jest.fn(() =>
     Promise.resolve({
       auth: {
         updateUser: (...args: unknown[]) => mockUpdateUser(...args),
+        signOut: (...args: unknown[]) => mockSignOut(...args),
       },
     })
   ),
@@ -43,6 +45,7 @@ describe("POST /api/auth/reset-password", () => {
 
   it("returns 200 on successful password update (happy path)", async () => {
     mockUpdateUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
+    mockSignOut.mockResolvedValue({});
 
     const res = await POST(makeRequest({ password: "newpassword123" }));
     const json = await res.json();
@@ -50,6 +53,7 @@ describe("POST /api/auth/reset-password", () => {
     expect(res.status).toBe(200);
     expect(json.message).toBeDefined();
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpassword123" });
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
   it("returns 422 when password is too short", async () => {
@@ -78,6 +82,7 @@ describe("POST /api/auth/reset-password", () => {
 
     expect(res.status).toBe(400);
     expect(json.error).toBeDefined();
+    expect(mockSignOut).not.toHaveBeenCalled();
   });
 
   it("returns 400 for malformed JSON body", async () => {

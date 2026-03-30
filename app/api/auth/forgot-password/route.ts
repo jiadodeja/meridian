@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   // to avoid leaking whether an account is registered
   const supabase = await createSupabaseServerClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
+    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`,
   });
 
   return NextResponse.json(

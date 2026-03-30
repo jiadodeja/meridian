@@ -35,8 +35,7 @@ export async function POST(request: NextRequest) {
 
   const { password } = parsed.data;
 
-  // 3. Update password via Supabase
-  // The user must have a valid session from clicking the reset link in their email
+  // 3. Update password — session was established via /api/auth/callback
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.updateUser({ password });
 
@@ -47,5 +46,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ message: "Password updated successfully." }, { status: 200 });
+  await supabase.auth.signOut();
+  return NextResponse.json(
+    { message: "Password updated successfully." },
+    {
+      status: 200,
+    }
+  );
 }
