@@ -42,7 +42,7 @@ describe("POST /api/auth/reset-password", () => {
   });
 
   it("returns 200 on successful password update (happy path)", async () => {
-    mockUpdateUser.mockResolvedValue({ error: null });
+    mockUpdateUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
 
     const res = await POST(makeRequest({ password: "newpassword123" }));
     const json = await res.json();
@@ -70,9 +70,9 @@ describe("POST /api/auth/reset-password", () => {
 
   it("returns 400 when reset token is expired or invalid", async () => {
     mockUpdateUser.mockResolvedValue({
+      data: { user: null },
       error: { message: "Token has expired or is invalid" },
     });
-
     const res = await POST(makeRequest({ password: "newpassword123" }));
     const json = await res.json();
 
