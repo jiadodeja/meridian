@@ -38,9 +38,9 @@ export async function POST(request: NextRequest) {
   // 3. Update password via Supabase
   // The user must have a valid session from clicking the reset link in their email
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.updateUser({ password });
+  const { data, error } = await supabase.auth.updateUser({ password });
 
-  if (error) {
+  if (!data.user && error) {
     return NextResponse.json(
       { error: "Failed to update password. Your reset link may have expired." },
       { status: 400 }
