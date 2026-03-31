@@ -23,11 +23,15 @@ jest.mock("@/lib/supabase/server", () => ({
 
 const mockFindUnique = jest.fn();
 const mockUpsert = jest.fn();
+const mockUserFindUnique = jest.fn();
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     profile: {
       findUnique: (...args: unknown[]) => mockFindUnique(...args),
       upsert: (...args: unknown[]) => mockUpsert(...args),
+    },
+    user: {
+      findUnique: (...args: unknown[]) => mockUserFindUnique(...args),
     },
   },
 }));
@@ -63,6 +67,7 @@ const existingProfile = {
 describe("GET /api/profile", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUserFindUnique.mockResolvedValue({ email: "jane@example.com" });
   });
 
   it("returns 401 when user is not authenticated", async () => {
@@ -87,7 +92,16 @@ describe("GET /api/profile", () => {
     expect(json.profile).toEqual(existingProfile);
     expect(mockFindUnique).toHaveBeenCalledWith({
       where: { userId: VALID_UUID },
-      select: { firstName: true, lastName: true, headline: true },
+      select: {
+        firstName: true,
+        lastName: true,
+        headline: true,
+        phone: true,
+        location: true,
+        linkedIn: true,
+        website: true,
+        summary: true,
+      },
     });
   });
 
@@ -209,6 +223,7 @@ describe("Ownership isolation", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUserFindUnique.mockResolvedValue({ email: "bob@example.com" });
   });
 
   it("GET scopes query to User B's ID when User B is authenticated — not User A's", async () => {
@@ -221,7 +236,16 @@ describe("Ownership isolation", () => {
     expect(res.status).toBe(200);
     expect(mockFindUnique).toHaveBeenCalledWith({
       where: { userId: USER_B_ID },
-      select: { firstName: true, lastName: true, headline: true },
+      select: {
+        firstName: true,
+        lastName: true,
+        headline: true,
+        phone: true,
+        location: true,
+        linkedIn: true,
+        website: true,
+        summary: true,
+      },
     });
     expect(mockFindUnique).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: USER_A_ID } })
