@@ -53,7 +53,7 @@ describe("POST /api/auth/forgot-password", () => {
     expect(json.message).toBeDefined();
     expect(mockResetPasswordForEmail).toHaveBeenCalledWith(
       "user@example.com",
-      expect.objectContaining({ redirectTo: expect.stringContaining("/reset-password") })
+      expect.objectContaining({ redirectTo: expect.stringContaining("/api/auth/callback") })
     );
   });
 
