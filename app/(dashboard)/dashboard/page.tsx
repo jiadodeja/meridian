@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Plus, MapPin, Briefcase, Calendar } from "lucide-react";
+import { Loader2, Plus, MapPin, Briefcase, Calendar, Pencil, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -54,6 +54,8 @@ const createJobSchema = z.object({
   title: z.string().min(1, "Job title is required").max(200),
   company: z.string().min(1, "Company name is required").max(200),
   location: z.string().max(200).optional(),
+  stage: z.enum(["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"]).optional(),
+  activityDate: z.string().optional(),
 });
 
 type CreateJobFormValues = z.infer<typeof createJobSchema>;
@@ -67,9 +69,26 @@ export default function DashboardPage() {
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // --- Edit job state ---
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [editValues, setEditValues] = useState({
+    title: "",
+    company: "",
+    location: "",
+    stage: "",
+    activityDate: "",
+  });
+  const [isEditing, setIsEditing] = useState(false);
+
   const form = useForm<CreateJobFormValues>({
     resolver: zodResolver(createJobSchema),
-    defaultValues: { title: "", company: "", location: "" },
+    defaultValues: {
+      title: "",
+      company: "",
+      location: "",
+      stage: "Interested",
+      activityDate: new Date().toISOString().split("T")[0],
+    },
   });
 
   // Load jobs on mount
@@ -119,6 +138,58 @@ export default function DashboardPage() {
     acc[job.stage] = (acc[job.stage] || 0) + 1;
     return acc;
   }, {});
+
+  // --- Start editing a job (fills form with current values) ---
+  function startEditing(job: Job) {
+    setEditingJobId(job.id);
+    setEditValues({
+      title: job.title,
+      company: job.company,
+      location: job.location || "",
+      stage: job.stage,
+      activityDate: new Date(job.updatedAt).toISOString().split("T")[0],
+    });
+  }
+
+  // --- Cancel editing ---
+  function cancelEditing() {
+    setEditingJobId(null);
+    setEditValues({ title: "", company: "", location: "", stage: "", activityDate: "" });
+  }
+
+  // --- Save edited job via PATCH /api/jobs ---
+  async function saveEdit(jobId: string) {
+    setIsEditing(true);
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: jobId,
+          title: editValues.title,
+          company: editValues.company,
+          location: editValues.location || undefined,
+          stage: editValues.stage,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Failed to update job.");
+        return;
+      }
+      // Update the job in the list with the response
+      setJobs((prev) => prev.map((j) => (j.id === jobId ? data.job : j)));
+      setEditingJobId(null);
+      toast.success("Job updated.");
+    } catch {
+      toast.error("Unable to reach the server.");
+    } finally {
+      setIsEditing(false);
+    }
+  }
+
+  // --- All possible pipeline stages ---
+  const allStages = ["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"];
 
   return (
     <div className="flex flex-col gap-6">
@@ -199,6 +270,45 @@ export default function DashboardPage() {
                     </FormItem>
                   )}
                 />
+                {/* Stage dropdown */}
+                <FormField
+                  control={form.control}
+                  name="stage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-semibold">Stage</FormLabel>
+                      <FormControl>
+                        <select
+                          className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                          value={field.value}
+                          onChange={field.onChange}
+                        >
+                          <option value="Interested">Interested</option>
+                          <option value="Applied">Applied</option>
+                          <option value="Interview">Interview</option>
+                          <option value="Offer">Offer</option>
+                          <option value="Rejected">Rejected</option>
+                          <option value="Archived">Archived</option>
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {/* Activity Date */}
+                <FormField
+                  control={form.control}
+                  name="activityDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-semibold">Activity Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -241,35 +351,123 @@ export default function DashboardPage() {
       ) : (
         <div className="grid gap-3">
           {jobs.map((job) => (
-            <Card key={job.id} className="shadow-sm transition-shadow hover:shadow-md">
+            <Card key={job.id} className="relative shadow-sm transition-shadow hover:shadow-md">
+              {/* Edit (pencil) button — top right corner of card */}
+              {editingJobId !== job.id && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => startEditing(job)}
+                  title="Edit job"
+                  className="text-muted-foreground hover:text-foreground absolute top-2 right-2 h-8 w-8 p-0"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
               <CardContent className="flex items-center gap-4 py-4">
-                {/* Job info */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="truncate font-semibold">{job.title}</h3>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageBadgeColors[job.stage] || "bg-gray-100 text-gray-600"}`}
-                    >
-                      {job.stage}
-                    </span>
+                {/* --- EDIT MODE: show inline edit form --- */}
+                {editingJobId === job.id ? (
+                  <div className="min-w-0 flex-1 space-y-3">
+                    {/* Title input */}
+                    <div>
+                      <label className="text-xs font-medium">Job Title</label>
+                      <Input
+                        value={editValues.title}
+                        onChange={(e) => setEditValues({ ...editValues, title: e.target.value })}
+                        placeholder="Job title"
+                      />
+                    </div>
+                    {/* Company input */}
+                    <div>
+                      <label className="text-xs font-medium">Company</label>
+                      <Input
+                        value={editValues.company}
+                        onChange={(e) => setEditValues({ ...editValues, company: e.target.value })}
+                        placeholder="Company"
+                      />
+                    </div>
+                    {/* Location input */}
+                    <div>
+                      <label className="text-xs font-medium">Location</label>
+                      <Input
+                        value={editValues.location}
+                        onChange={(e) => setEditValues({ ...editValues, location: e.target.value })}
+                        placeholder="Location (optional)"
+                      />
+                    </div>
+                    {/* Stage dropdown */}
+                    <div>
+                      <label className="text-xs font-medium">Stage</label>
+                      <select
+                        className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                        value={editValues.stage}
+                        onChange={(e) => setEditValues({ ...editValues, stage: e.target.value })}
+                      >
+                        {allStages.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {/* Activity Date input */}
+                    <div>
+                      <label className="text-xs font-medium">Activity Date</label>
+                      <Input
+                        type="date"
+                        value={editValues.activityDate}
+                        onChange={(e) =>
+                          setEditValues({ ...editValues, activityDate: e.target.value })
+                        }
+                      />
+                    </div>
+                    {/* Save / Cancel buttons */}
+                    <div className="flex gap-2">
+                      <Button size="sm" disabled={isEditing} onClick={() => saveEdit(job.id)}>
+                        {isEditing ? (
+                          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="mr-1 h-3.5 w-3.5" />
+                        )}
+                        Save
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={cancelEditing}>
+                        <X className="mr-1 h-3.5 w-3.5" />
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
-                  <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
-                    <span className="flex items-center gap-1">
-                      <Briefcase className="h-3.5 w-3.5" />
-                      {job.company}
-                    </span>
-                    {job.location && (
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {job.location}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {new Date(job.updatedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
+                ) : (
+                  /* --- VIEW MODE: show job card info (original + enhanced) --- */
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="truncate font-semibold">{job.title}</h3>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageBadgeColors[job.stage] || "bg-gray-100 text-gray-600"}`}
+                        >
+                          {job.stage}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
+                        <span className="flex items-center gap-1">
+                          <Briefcase className="h-3.5 w-3.5" />
+                          {job.company}
+                        </span>
+                        {job.location && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {job.location}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1" title="Last activity date">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {new Date(job.updatedAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           ))}

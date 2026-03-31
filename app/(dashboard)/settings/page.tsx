@@ -36,6 +36,7 @@ type SettingsFormValues = z.infer<typeof settingsSchema>;
 export default function SettingsPage(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
@@ -49,6 +50,10 @@ export default function SettingsPage(): React.JSX.Element {
         const res = await fetch("/api/profile");
         if (!res.ok) return;
         const data = await res.json();
+        // Store user email (read-only display)
+        if (data.email) {
+          setUserEmail(data.email);
+        }
         if (data.profile) {
           form.reset({
             firstName: data.profile.firstName ?? "",
@@ -111,6 +116,19 @@ export default function SettingsPage(): React.JSX.Element {
           ) : (
             <Form {...form}>
               <div className="space-y-4">
+                {/* Email — read-only (managed by auth provider) */}
+                <div>
+                  <label className="text-sm font-semibold">Email</label>
+                  <p className="text-muted-foreground mt-0.5 text-xs">
+                    Email is linked to your login and cannot be changed here.
+                  </p>
+                  <Input
+                    value={userEmail}
+                    disabled
+                    className="bg-muted/50 mt-1 cursor-not-allowed"
+                  />
+                </div>
+
                 {/* Name row */}
                 <div className="grid grid-cols-2 gap-4">
                   <FormField

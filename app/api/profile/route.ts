@@ -49,7 +49,16 @@ export async function GET() {
     select: profileSelect,
   });
 
-  return NextResponse.json({ profile: profile ?? null });
+  // Also return the user's email from the User table (for display on profile/settings)
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { email: true },
+  });
+
+  return NextResponse.json({
+    profile: profile ?? null,
+    email: dbUser?.email ?? user.email ?? null,
+  });
 }
 
 // ---------------------------------------------------------------------------

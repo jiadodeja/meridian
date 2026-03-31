@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, CheckCircle2, Circle } from "lucide-react";
+import { Loader2, CheckCircle2, Circle, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -61,6 +61,7 @@ function getCompletionCount(values: ProfileFormValues): number {
 export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -87,6 +88,10 @@ export default function ProfilePage() {
         const res = await fetch("/api/profile");
         if (!res.ok) return;
         const data = await res.json();
+        // Store the user's email (read-only, from User table)
+        if (data.email) {
+          setUserEmail(data.email);
+        }
         if (data.profile) {
           form.reset({
             firstName: data.profile.firstName ?? "",
@@ -173,7 +178,19 @@ export default function ProfilePage() {
                 <CardDescription>Your name and contact information.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Name row */}
+                {/* Read-only notice */}
+                <div className="bg-muted/50 text-muted-foreground flex items-center gap-2 rounded-md px-3 py-2 text-xs">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>
+                    First name, last name, and email can only be changed in{" "}
+                    <a href="/settings" className="font-medium underline">
+                      Settings
+                    </a>
+                    .
+                  </span>
+                </div>
+
+                {/* Name row — read-only on profile page */}
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -182,7 +199,12 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel className="font-semibold">First name *</FormLabel>
                         <FormControl>
-                          <Input placeholder="First name" {...field} />
+                          <Input
+                            placeholder="First name"
+                            {...field}
+                            disabled
+                            className="bg-muted/50 cursor-not-allowed"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -195,11 +217,26 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel className="font-semibold">Last name *</FormLabel>
                         <FormControl>
-                          <Input placeholder="Last name" {...field} />
+                          <Input
+                            placeholder="Last name"
+                            {...field}
+                            disabled
+                            className="bg-muted/50 cursor-not-allowed"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
+                  />
+                </div>
+
+                {/* Email — read-only display */}
+                <div>
+                  <label className="text-sm font-semibold">Email</label>
+                  <Input
+                    value={userEmail}
+                    disabled
+                    className="bg-muted/50 mt-1 cursor-not-allowed"
                   />
                 </div>
 
