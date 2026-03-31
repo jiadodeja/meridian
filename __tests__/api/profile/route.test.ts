@@ -199,3 +199,51 @@ describe("PATCH /api/profile", () => {
     expect(json.error).toBe("Invalid JSON body");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Cross-user ownership isolation
+// ---------------------------------------------------------------------------
+describe("Ownership isolation", () => {
+  const USER_A_ID = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
+  const USER_B_ID = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("GET scopes query to User B's ID when User B is authenticated — not User A's", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID } } });
+    mockFindUnique.mockResolvedValue({ firstName: "Bob", lastName: "B", headline: null });
+
+    const res = await GET();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(mockFindUnique).toHaveBeenCalledWith({
+      where: { userId: USER_B_ID },
+      select: { firstName: true, lastName: true, headline: true },
+    });
+    expect(mockFindUnique).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: USER_A_ID } })
+    );
+  });
+
+  it("PATCH scopes upsert to User B's ID when User B is authenticated — not User A's", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID } } });
+    mockUpsert.mockResolvedValue({ firstName: "Bob", lastName: "B", headline: null });
+
+    const res = await PATCH(makeRequest({ firstName: "Bob" }));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: USER_B_ID },
+        create: expect.objectContaining({ userId: USER_B_ID }),
+      })
+    );
+    expect(mockUpsert).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: USER_A_ID } })
+    );
+  });
+});
