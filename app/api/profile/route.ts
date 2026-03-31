@@ -10,10 +10,29 @@ const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50).optional(),
   lastName: z.string().min(1, "Last name is required").max(50).optional(),
   headline: z.string().max(120, "Headline must be 120 characters or fewer").optional(),
+  phone: z.string().max(30).optional(),
+  location: z.string().max(200).optional(),
+  linkedIn: z.string().max(300).optional(),
+  website: z.string().max(300).optional(),
+  summary: z.string().max(2000).optional(),
 });
 
 // ---------------------------------------------------------------------------
-// GET /api/profile  return the current user's profile fields
+// All profile fields returned by both GET and PATCH
+// ---------------------------------------------------------------------------
+const profileSelect = {
+  firstName: true,
+  lastName: true,
+  headline: true,
+  phone: true,
+  location: true,
+  linkedIn: true,
+  website: true,
+  summary: true,
+};
+
+// ---------------------------------------------------------------------------
+// GET /api/profile  return the current user's profile fields
 // ---------------------------------------------------------------------------
 export async function GET() {
   const supabase = await createSupabaseServerClient();
@@ -27,14 +46,23 @@ export async function GET() {
 
   const profile = await prisma.profile.findUnique({
     where: { userId: user.id },
-    select: { firstName: true, lastName: true, headline: true },
+    select: profileSelect,
   });
 
-  return NextResponse.json({ profile: profile ?? null });
+  // Also return the user's email from the User table (for display on profile/settings)
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { email: true },
+  });
+
+  return NextResponse.json({
+    profile: profile ?? null,
+    email: dbUser?.email ?? user.email ?? null,
+  });
 }
 
 // ---------------------------------------------------------------------------
-// PATCH /api/profile  upsert the current user's profile fields
+// PATCH /api/profile  upsert the current user's profile fields
 // ---------------------------------------------------------------------------
 export async function PATCH(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
@@ -65,7 +93,7 @@ export async function PATCH(request: NextRequest) {
     where: { userId: user.id },
     update: parsed.data,
     create: { userId: user.id, ...parsed.data },
-    select: { firstName: true, lastName: true, headline: true },
+    select: profileSelect,
   });
 
   return NextResponse.json({ profile });
