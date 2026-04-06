@@ -17,6 +17,7 @@ const updateJobSchema = z.object({
   description: z.string().nullable().optional(),
   compensation: z.string().max(200).nullable().optional(),
   notes: z.string().nullable().optional(),
+  recruiterNotes: z.string().nullable().optional(),
   source: z
     .enum(["LinkedIn", "Indeed", "Referral", "Company Website", "Other"])
     .nullable()
@@ -40,6 +41,7 @@ const jobDetailSelect = {
   description: true,
   compensation: true,
   notes: true,
+  recruiterNotes: true,
   source: true,
   isRemote: true,
   experienceLevel: true,

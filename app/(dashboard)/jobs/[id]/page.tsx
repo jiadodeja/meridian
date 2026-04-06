@@ -35,6 +35,7 @@ interface Job {
   description: string | null;
   compensation: string | null;
   notes: string | null;
+  recruiterNotes: string | null;
   source: string | null;
   isRemote: boolean;
   experienceLevel: string | null;
@@ -79,6 +80,7 @@ const overviewSchema = z.object({
 const notesSchema = z.object({
   description: z.string().optional(),
   notes: z.string().optional(),
+  recruiterNotes: z.string().optional(),
 });
 
 type OverviewFormValues = z.infer<typeof overviewSchema>;
@@ -161,6 +163,7 @@ export default function JobDetailPage() {
         notesForm.reset({
           description: j.description ?? "",
           notes: j.notes ?? "",
+          recruiterNotes: j.recruiterNotes ?? "",
         });
       } catch {
         toast.error("Unable to load job.");
@@ -221,6 +224,7 @@ export default function JobDetailPage() {
         body: JSON.stringify({
           description: values.description || null,
           notes: values.notes || null,
+          recruiterNotes: values.recruiterNotes || null,
         }),
       });
       const data = await res.json();
@@ -551,6 +555,25 @@ export default function JobDetailPage() {
                         <textarea
                           className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
                           placeholder="Your thoughts, reminders, follow-up items…"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Recruiter / Contact Notes */}
+                <FormField
+                  control={notesForm.control}
+                  name="recruiterNotes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Recruiter / Contact Notes</FormLabel>
+                      <FormControl>
+                        <textarea
+                          className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
+                          placeholder="Recruiter name, contact info, conversation notes…"
                           {...field}
                         />
                       </FormControl>
