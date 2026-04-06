@@ -1,0 +1,144 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+
+// ---------------------------------------------------------------------------
+// Validation schema
+// ---------------------------------------------------------------------------
+const updateJobSchema = z.object({
+  title: z.string().min(1, "Job title is required").max(200).optional(),
+  company: z.string().min(1, "Company name is required").max(200).optional(),
+  location: z.string().max(200).nullable().optional(),
+  stage: z.enum(["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"]).optional(),
+  priority: z.boolean().optional(),
+  deadline: z.string().nullable().optional(),
+  appliedAt: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  compensation: z.string().max(200).nullable().optional(),
+  notes: z.string().nullable().optional(),
+  source: z
+    .enum(["LinkedIn", "Indeed", "Referral", "Company Website", "Other"])
+    .nullable()
+    .optional(),
+  isRemote: z.boolean().optional(),
+  experienceLevel: z.enum(["Entry", "Mid", "Senior", "Lead"]).nullable().optional(),
+});
+
+// ---------------------------------------------------------------------------
+// Shared select — all fields returned for the detail view
+// ---------------------------------------------------------------------------
+const jobDetailSelect = {
+  id: true,
+  title: true,
+  company: true,
+  location: true,
+  stage: true,
+  priority: true,
+  deadline: true,
+  appliedAt: true,
+  description: true,
+  compensation: true,
+  notes: true,
+  source: true,
+  isRemote: true,
+  experienceLevel: true,
+  stageChangedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+// ---------------------------------------------------------------------------
+// GET /api/jobs/[id]  — fetch a single job
+// ---------------------------------------------------------------------------
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const job = await prisma.job.findFirst({
+    where: { id, userId: user.id },
+    select: jobDetailSelect,
+  });
+
+  if (!job) {
+    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({ job });
+}
+
+// ---------------------------------------------------------------------------
+// PATCH /api/jobs/[id]  — update a job
+// ---------------------------------------------------------------------------
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = updateJobSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", fields: parsed.error.flatten().fieldErrors },
+      { status: 422 }
+    );
+  }
+
+  // Verify ownership
+  const existing = await prisma.job.findFirst({
+    where: { id, userId: user.id },
+  });
+
+  if (!existing) {
+    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
+
+  const { deadline, appliedAt, stage, ...rest } = parsed.data;
+
+  const data: Record<string, unknown> = { ...rest };
+
+  // Convert date strings to Date objects
+  if (deadline !== undefined) {
+    data.deadline = deadline ? new Date(deadline) : null;
+  }
+  if (appliedAt !== undefined) {
+    data.appliedAt = appliedAt ? new Date(appliedAt) : null;
+  }
+
+  // Track stage change timestamp
+  if (stage !== undefined) {
+    data.stage = stage;
+    if (stage !== existing.stage) {
+      data.stageChangedAt = new Date();
+    }
+  }
+
+  const job = await prisma.job.update({
+    where: { id },
+    data,
+    select: jobDetailSelect,
+  });
+
+  return NextResponse.json({ job });
+}

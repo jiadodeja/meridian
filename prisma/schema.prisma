@@ -153,6 +153,10 @@ model Job {
   activities       JobActivity[]
   jobDocumentLinks JobDocumentLink[]
 
+  source          String?
+  isRemote        Boolean  @default(false) @map("is_remote")
+  experienceLevel String?  @map("experience_level")
+
   @@map("jobs")
 }
 

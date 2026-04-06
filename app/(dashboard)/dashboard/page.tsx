@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus, MapPin, Briefcase, Calendar, Pencil, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -64,6 +65,7 @@ type CreateJobFormValues = z.infer<typeof createJobSchema>;
 // Page
 // ---------------------------------------------------------------------------
 export default function DashboardPage() {
+  const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -442,7 +444,12 @@ export default function DashboardPage() {
                   <>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="truncate font-semibold">{job.title}</h3>
+                        <h3
+                          className="cursor-pointer truncate font-semibold hover:underline"
+                          onClick={() => router.push(`/jobs/${job.id}`)}
+                        >
+                          {job.title}
+                        </h3>
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageBadgeColors[job.stage] || "bg-gray-100 text-gray-600"}`}
                         >
