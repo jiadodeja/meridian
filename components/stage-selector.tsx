@@ -24,6 +24,48 @@ export const stageBadgeColors: Record<Stage, string> = {
   Archived: "bg-gray-100 text-gray-600",
 };
 
+export const stageCardColors: Record<
+  Stage,
+  { card: string; label: string; value: string; sub: string }
+> = {
+  Interested: {
+    card: "bg-blue-100",
+    label: "text-blue-700",
+    value: "text-blue-900",
+    sub: "text-blue-500",
+  },
+  Applied: {
+    card: "bg-yellow-100",
+    label: "text-yellow-700",
+    value: "text-yellow-900",
+    sub: "text-yellow-500",
+  },
+  Interview: {
+    card: "bg-purple-100",
+    label: "text-purple-700",
+    value: "text-purple-900",
+    sub: "text-purple-500",
+  },
+  Offer: {
+    card: "bg-green-100",
+    label: "text-green-700",
+    value: "text-green-900",
+    sub: "text-green-500",
+  },
+  Rejected: {
+    card: "bg-red-100",
+    label: "text-red-700",
+    value: "text-red-900",
+    sub: "text-red-500",
+  },
+  Archived: {
+    card: "bg-gray-100",
+    label: "text-gray-600",
+    value: "text-gray-800",
+    sub: "text-gray-500",
+  },
+};
+
 interface UpdatedJob {
   id: string;
   stage: string;

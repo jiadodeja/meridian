@@ -19,7 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { StageSelector } from "@/components/stage-selector";
+import { StageSelector, STAGES, stageCardColors, type Stage } from "@/components/stage-selector";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -198,18 +198,32 @@ export default function DashboardPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          { label: "Total Applications", value: String(jobs.length) },
-          { label: "Interested", value: String(stageCounts["Interested"] || 0) },
-          { label: "Applied", value: String(stageCounts["Applied"] || 0) },
-          { label: "Interviews", value: String(stageCounts["Interview"] || 0) },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-card ring-foreground/10 rounded-xl p-4 ring-1">
-            <p className="text-muted-foreground text-xs">{stat.label}</p>
-            <p className="mt-1 text-2xl font-bold">{stat.value}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        {/* Total — neutral */}
+        <div className="rounded-lg bg-gray-50 p-4">
+          <p className="text-xs font-medium text-gray-500">Total</p>
+          <p className="mt-1 text-2xl font-medium text-gray-800">{jobs.length}</p>
+          <p className="mt-1 text-xs text-gray-400">applications</p>
+        </div>
+        {/* One card per stage, driven by stageCardColors */}
+        {STAGES.map((stage) => {
+          const c = stageCardColors[stage as Stage];
+          const subtitles: Record<string, string> = {
+            Interested: "to apply",
+            Applied: "awaiting response",
+            Interview: "in progress",
+            Offer: "received",
+            Rejected: "closed out",
+            Archived: "on hold",
+          };
+          return (
+            <div key={stage} className={`rounded-lg p-4 ${c.card}`}>
+              <p className={`text-xs font-medium ${c.label}`}>{stage}</p>
+              <p className={`mt-1 text-2xl font-medium ${c.value}`}>{stageCounts[stage] || 0}</p>
+              <p className={`mt-1 text-xs ${c.sub}`}>{subtitles[stage]}</p>
+            </div>
+          );
+        })}
       </div>
 
       {/* Create job form (toggled) */}
