@@ -19,6 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { StageSelector } from "@/components/stage-selector";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -35,18 +36,6 @@ interface Job {
   updatedAt: string;
   createdAt: string;
 }
-
-// ---------------------------------------------------------------------------
-// Stage badge colors
-// ---------------------------------------------------------------------------
-const stageBadgeColors: Record<string, string> = {
-  Interested: "bg-blue-100 text-blue-800",
-  Applied: "bg-yellow-100 text-yellow-800",
-  Interview: "bg-purple-100 text-purple-800",
-  Offer: "bg-green-100 text-green-800",
-  Rejected: "bg-red-100 text-red-800",
-  Archived: "bg-gray-100 text-gray-600",
-};
 
 // ---------------------------------------------------------------------------
 // Create job form schema
@@ -179,7 +168,6 @@ export default function DashboardPage() {
         toast.error(data.error ?? "Failed to update job.");
         return;
       }
-      // Update the job in the list with the response
       setJobs((prev) => prev.map((j) => (j.id === jobId ? data.job : j)));
       setEditingJobId(null);
       toast.success("Job updated.");
@@ -440,40 +428,44 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  /* --- VIEW MODE: show job card info (original + enhanced) --- */
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3
-                          className="cursor-pointer truncate font-semibold hover:underline"
-                          onClick={() => router.push(`/jobs/${job.id}`)}
-                        >
-                          {job.title}
-                        </h3>
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageBadgeColors[job.stage] || "bg-gray-100 text-gray-600"}`}
-                        >
-                          {job.stage}
-                        </span>
-                      </div>
-                      <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
-                        <span className="flex items-center gap-1">
-                          <Briefcase className="h-3.5 w-3.5" />
-                          {job.company}
-                        </span>
-                        {job.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {job.location}
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1" title="Last activity date">
-                          <Calendar className="h-3.5 w-3.5" />
-                          {new Date(job.updatedAt).toLocaleDateString()}
-                        </span>
-                      </div>
+                  /* --- VIEW MODE --- */
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3
+                        className="cursor-pointer truncate font-semibold hover:underline"
+                        onClick={() => router.push(`/jobs/${job.id}`)}
+                      >
+                        {job.title}
+                      </h3>
+                      <StageSelector
+                        jobId={job.id}
+                        currentStage={job.stage}
+                        onStageChange={(updatedJob) =>
+                          setJobs((prev) =>
+                            prev.map((j) =>
+                              j.id === job.id ? { ...j, stage: updatedJob.stage } : j
+                            )
+                          )
+                        }
+                      />
                     </div>
-                  </>
+                    <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
+                      <span className="flex items-center gap-1">
+                        <Briefcase className="h-3.5 w-3.5" />
+                        {job.company}
+                      </span>
+                      {job.location && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" />
+                          {job.location}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-1" title="Last activity date">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {new Date(job.updatedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
                 )}
               </CardContent>
             </Card>

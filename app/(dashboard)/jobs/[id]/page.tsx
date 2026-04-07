@@ -19,6 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { StageSelector, STAGES, type Stage } from "@/components/stage-selector";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -47,18 +48,8 @@ interface Job {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const STAGES = ["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"] as const;
 const SOURCES = ["LinkedIn", "Indeed", "Referral", "Company Website", "Other"] as const;
 const EXPERIENCE_LEVELS = ["Entry", "Mid", "Senior", "Lead"] as const;
-
-const stageBadgeColors: Record<string, string> = {
-  Interested: "bg-blue-100 text-blue-800",
-  Applied: "bg-yellow-100 text-yellow-800",
-  Interview: "bg-purple-100 text-purple-800",
-  Offer: "bg-green-100 text-green-800",
-  Rejected: "bg-red-100 text-red-800",
-  Archived: "bg-gray-100 text-gray-600",
-};
 
 // ---------------------------------------------------------------------------
 // Form schemas
@@ -150,7 +141,7 @@ export default function JobDetailPage() {
           title: j.title,
           company: j.company,
           location: j.location ?? "",
-          stage: j.stage as (typeof STAGES)[number],
+          stage: j.stage as Stage,
           priority: j.priority,
           source: (j.source as (typeof SOURCES)[number]) ?? "",
           isRemote: j.isRemote,
@@ -174,6 +165,11 @@ export default function JobDetailPage() {
     loadJob();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
+
+  function handleStageChange(updatedJob: { stage: string; [key: string]: unknown }) {
+    setJob((prev) => (prev ? { ...prev, stage: updatedJob.stage } : prev));
+    overviewForm.setValue("stage", updatedJob.stage as Stage);
+  }
 
   // ---------------------------------------------------------------------------
   // Save overview
@@ -271,11 +267,11 @@ export default function JobDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{job.title}</h1>
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${stageBadgeColors[job.stage] ?? "bg-gray-100 text-gray-600"}`}
-            >
-              {job.stage}
-            </span>
+            <StageSelector
+              jobId={job.id}
+              currentStage={job.stage}
+              onStageChange={handleStageChange}
+            />
           </div>
           <p className="text-muted-foreground text-sm">{job.company}</p>
         </div>
