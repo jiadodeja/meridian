@@ -1,5 +1,7 @@
 "use client";
 
+import { InterviewTracker } from "@/components/interview-tracker";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, Save } from "lucide-react";
@@ -596,6 +598,9 @@ export default function JobDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Interview Tracking */}
+      <InterviewTracker jobId={job.id} />
     </div>
   );
 }

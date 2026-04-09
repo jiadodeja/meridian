@@ -153,6 +153,7 @@ model Job {
   activities       JobActivity[]
   jobDocumentLinks JobDocumentLink[]
   stageHistory     JobStageHistory[]
+  interviews       Interview[]
 
   source          String?
   isRemote        Boolean  @default(false) @map("is_remote")
@@ -246,4 +247,21 @@ model JobDocumentLink {
 
   @@unique([jobId, documentVersionId])
   @@map("job_document_links")
+}
+
+// ---------------------------------------------------------------------------
+// Interview
+// ---------------------------------------------------------------------------
+model Interview {
+  id        String   @id @default(uuid()) @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  roundType String   @map("round_type")       // e.g. "Phone Screen", "Technical", "Behavioral", "Final"
+  date      DateTime
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("interviews")
 }
