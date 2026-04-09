@@ -48,7 +48,7 @@ export async function GET() {
   const education = await prisma.education.findMany({
     where: { profileId: profile.id },
     select: educationSelect,
-    orderBy: { startDate: "desc" },
+    orderBy: { startDate: { sort: "desc", nulls: "last" } },
   });
 
   return NextResponse.json({ education });
