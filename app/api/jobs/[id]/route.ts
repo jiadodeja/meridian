@@ -133,6 +133,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     data.stage = stage;
     if (stage !== existing.stage) {
       data.stageChangedAt = new Date();
+      await prisma.jobStageHistory.create({
+        data: { jobId: id, fromStage: existing.stage, toStage: stage },
+      });
     }
   }
 

@@ -80,16 +80,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const initialStage = parsed.data.stage ?? "Interested";
+
   const job = await prisma.job.create({
     data: {
       userId: user.id,
       title: parsed.data.title,
       company: parsed.data.company,
       location: parsed.data.location ?? null,
-      stage: parsed.data.stage ?? "Interested",
+      stage: initialStage,
       priority: parsed.data.priority ?? false,
       deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null,
       stageChangedAt: new Date(),
+      stageHistory: {
+        create: { fromStage: null, toStage: initialStage },
+      },
     },
     select: {
       id: true,
@@ -151,6 +156,9 @@ export async function PATCH(request: NextRequest) {
   const data: Record<string, unknown> = { ...updates };
   if (updates.stage && updates.stage !== existing.stage) {
     data.stageChangedAt = new Date();
+    await prisma.jobStageHistory.create({
+      data: { jobId: id, fromStage: existing.stage, toStage: updates.stage },
+    });
   }
   if (updates.deadline) {
     data.deadline = new Date(updates.deadline);

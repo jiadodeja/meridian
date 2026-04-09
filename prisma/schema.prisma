@@ -152,12 +152,28 @@ model Job {
   user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   activities       JobActivity[]
   jobDocumentLinks JobDocumentLink[]
+  stageHistory     JobStageHistory[]
 
   source          String?
   isRemote        Boolean  @default(false) @map("is_remote")
   experienceLevel String?  @map("experience_level")
 
   @@map("jobs")
+}
+
+// ---------------------------------------------------------------------------
+// JobStageHistory
+// ---------------------------------------------------------------------------
+model JobStageHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  jobId      String   @map("job_id") @db.Uuid
+  fromStage  String?  @map("from_stage")
+  toStage    String   @map("to_stage")
+  changedAt  DateTime @default(now()) @map("changed_at")
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("job_stage_history")
 }
 
 // ---------------------------------------------------------------------------
