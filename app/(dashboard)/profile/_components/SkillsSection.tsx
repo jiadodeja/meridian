@@ -48,25 +48,33 @@ type SkillFormValues = z.infer<typeof skillSchema>;
 export function SkillsSection() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     async function load() {
       try {
-        const res = await fetch("/api/profile/skills");
-        if (!res.ok) return;
+        const res = await fetch("/api/profile/skills", { signal: controller.signal });
+        if (!res.ok) {
+          setIsError(true);
+          return;
+        }
         const data = await res.json();
         setSkills(data.skills ?? []);
-      } catch {
-        // Non-fatal
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setIsError(true);
       } finally {
         setIsLoading(false);
       }
     }
     load();
+    return () => controller.abort();
   }, []);
 
   function cancelForm() {
@@ -136,6 +144,7 @@ export function SkillsSection() {
     [updated[index], updated[swapIndex]] = [updated[swapIndex], updated[index]];
     const reordered = updated.map((s, i) => ({ ...s, sortOrder: i }));
     setSkills(reordered);
+    setIsReordering(true);
 
     try {
       const [r1, r2] = await Promise.all([
@@ -154,6 +163,8 @@ export function SkillsSection() {
     } catch {
       setSkills(previous);
       toast.error("Failed to save new order.");
+    } finally {
+      setIsReordering(false);
     }
   }
 
@@ -181,7 +192,10 @@ export function SkillsSection() {
           </div>
         ) : (
           <>
-            {skills.length === 0 && formMode === null && (
+            {isError && (
+              <p className="text-destructive text-sm">Failed to load. Please refresh the page.</p>
+            )}
+            {!isError && skills.length === 0 && formMode === null && (
               <p className="text-muted-foreground text-sm">No skills added yet.</p>
             )}
 
@@ -224,7 +238,7 @@ export function SkillsSection() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        disabled={index === 0 || formMode !== null}
+                        disabled={index === 0 || formMode !== null || isReordering}
                         onClick={() => move(index, "up")}
                         title="Move up"
                       >
@@ -234,7 +248,7 @@ export function SkillsSection() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        disabled={index === skills.length - 1 || formMode !== null}
+                        disabled={index === skills.length - 1 || formMode !== null || isReordering}
                         onClick={() => move(index, "down")}
                         title="Move down"
                       >

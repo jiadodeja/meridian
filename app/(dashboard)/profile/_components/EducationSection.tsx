@@ -78,25 +78,32 @@ function formatDateRange(
 export function EducationSection() {
   const [education, setEducation] = useState<Education[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     async function load() {
       try {
-        const res = await fetch("/api/profile/education");
-        if (!res.ok) return;
+        const res = await fetch("/api/profile/education", { signal: controller.signal });
+        if (!res.ok) {
+          setIsError(true);
+          return;
+        }
         const data = await res.json();
         setEducation(data.education ?? []);
-      } catch {
-        // Non-fatal
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setIsError(true);
       } finally {
         setIsLoading(false);
       }
     }
     load();
+    return () => controller.abort();
   }, []);
 
   function cancelForm() {
@@ -184,7 +191,10 @@ export function EducationSection() {
           </div>
         ) : (
           <>
-            {education.length === 0 && formMode === null && (
+            {isError && (
+              <p className="text-destructive text-sm">Failed to load. Please refresh the page.</p>
+            )}
+            {!isError && education.length === 0 && formMode === null && (
               <p className="text-muted-foreground text-sm">
                 No entries yet. Add your education history.
               </p>

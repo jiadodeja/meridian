@@ -81,25 +81,33 @@ function formatDateRange(
 export function ExperienceSection() {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     async function load() {
       try {
-        const res = await fetch("/api/profile/experiences");
-        if (!res.ok) return;
+        const res = await fetch("/api/profile/experiences", { signal: controller.signal });
+        if (!res.ok) {
+          setIsError(true);
+          return;
+        }
         const data = await res.json();
         setExperiences(data.experiences ?? []);
-      } catch {
-        // Non-fatal
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setIsError(true);
       } finally {
         setIsLoading(false);
       }
     }
     load();
+    return () => controller.abort();
   }, []);
 
   function cancelForm() {
@@ -176,6 +184,7 @@ export function ExperienceSection() {
     [updated[index], updated[swapIndex]] = [updated[swapIndex], updated[index]];
     const reordered = updated.map((e, i) => ({ ...e, sortOrder: i }));
     setExperiences(reordered);
+    setIsReordering(true);
 
     try {
       const [r1, r2] = await Promise.all([
@@ -194,6 +203,8 @@ export function ExperienceSection() {
     } catch {
       setExperiences(previous);
       toast.error("Failed to save new order.");
+    } finally {
+      setIsReordering(false);
     }
   }
 
@@ -221,7 +232,10 @@ export function ExperienceSection() {
           </div>
         ) : (
           <>
-            {experiences.length === 0 && formMode === null && (
+            {isError && (
+              <p className="text-destructive text-sm">Failed to load. Please refresh the page.</p>
+            )}
+            {!isError && experiences.length === 0 && formMode === null && (
               <p className="text-muted-foreground text-sm">
                 No entries yet. Add your work history and projects.
               </p>
@@ -275,7 +289,7 @@ export function ExperienceSection() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        disabled={index === 0 || formMode !== null}
+                        disabled={index === 0 || formMode !== null || isReordering}
                         onClick={() => move(index, "up")}
                         title="Move up"
                       >
@@ -285,7 +299,9 @@ export function ExperienceSection() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        disabled={index === experiences.length - 1 || formMode !== null}
+                        disabled={
+                          index === experiences.length - 1 || formMode !== null || isReordering
+                        }
                         onClick={() => move(index, "down")}
                         title="Move down"
                       >
