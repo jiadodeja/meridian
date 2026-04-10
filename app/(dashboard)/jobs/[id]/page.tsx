@@ -1,6 +1,7 @@
 "use client";
 
 import { InterviewTracker } from "@/components/interview-tracker";
+import { FollowUpTracker } from "@/components/follow-up-tracker";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -601,6 +602,9 @@ export default function JobDetailPage() {
 
       {/* Interview Tracking */}
       <InterviewTracker jobId={job.id} />
+
+      {/* Follow-Up Reminders */}
+      <FollowUpTracker jobId={job.id} />
     </div>
   );
 }
