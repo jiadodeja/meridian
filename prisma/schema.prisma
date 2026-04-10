@@ -269,7 +269,7 @@ model Interview {
 }
 
 // ---------------------------------------------------------------------------
-// FollowUp reminders/tasks
+// FollowUp
 // ---------------------------------------------------------------------------
 model FollowUp {
   id          String    @id @default(uuid()) @db.Uuid
