@@ -154,6 +154,8 @@ model Job {
   jobDocumentLinks JobDocumentLink[]
   stageHistory     JobStageHistory[]
   interviews       Interview[]
+  followUps        FollowUp[]
+
 
   source          String?
   isRemote        Boolean  @default(false) @map("is_remote")
@@ -264,4 +266,22 @@ model Interview {
   job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@map("interviews")
+}
+
+// ---------------------------------------------------------------------------
+// FollowUp reminders/tasks
+// ---------------------------------------------------------------------------
+model FollowUp {
+  id          String    @id @default(uuid()) @db.Uuid
+  jobId       String    @map("job_id") @db.Uuid
+  title       String
+  dueDate     DateTime  @map("due_date")
+  notes       String?
+  completedAt DateTime? @map("completed_at")   // null = not done, has value = done
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("follow_ups")
 }
