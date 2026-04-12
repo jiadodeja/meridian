@@ -21,6 +21,18 @@ const DEFAULT_PROPS = {
 };
 
 // ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+async function generateDraft(content = "Dear Hiring Manager...") {
+  mockFetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ draft: content }),
+  });
+  fireEvent.click(screen.getByText("Generate Cover Letter Draft"));
+  await waitFor(() => screen.getByDisplayValue(content));
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 describe("CoverLetterGenerator", () => {
@@ -48,57 +60,158 @@ describe("CoverLetterGenerator", () => {
     expect(screen.queryByText(/complete your profile/i)).not.toBeInTheDocument();
   });
 
-  it("does not show textarea before generation", () => {
+  it("does not show any textbox before generation", () => {
     render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
   });
 
-  it("shows draft textarea and save button after successful generation", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ draft: "Dear Hiring Manager..." }),
-    });
-
+  it("shows draft textarea, instructions input, and save button after successful generation", async () => {
     render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
-    fireEvent.click(screen.getByText("Generate Cover Letter Draft"));
+    await generateDraft();
+    expect(screen.getAllByRole("textbox")).toHaveLength(2); // draft textarea + instructions input
+    expect(screen.getByText(/save draft to document library/i)).toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByRole("textbox")).toBeInTheDocument();
-      expect(screen.getByText(/save draft to document library/i)).toBeInTheDocument();
-    });
+  it("shows Improve with AI button after generation", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft();
+    expect(screen.getByText("Improve with AI")).toBeInTheDocument();
   });
 
   it("shows Regenerate button after draft is generated", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ draft: "Dear Hiring Manager..." }),
-    });
-
     render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
-    fireEvent.click(screen.getByText("Generate Cover Letter Draft"));
-
-    await waitFor(() => {
-      expect(screen.getByText("Regenerate Cover Letter Draft")).toBeInTheDocument();
-    });
+    await generateDraft();
+    expect(screen.getByText("Regenerate Cover Letter Draft")).toBeInTheDocument();
   });
 
   it("calls the correct API endpoint on generate", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft();
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/jobs/job-456/ai/cover-letter",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // Improve / rewrite flow
+  // -------------------------------------------------------------------------
+  it("calls the rewrite endpoint with correct type and content on improve", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("My cover letter draft");
+
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ draft: "Cover letter content" }),
+      json: async () => ({ improved: "My improved cover letter" }),
     });
-
-    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
-    fireEvent.click(screen.getByText("Generate Cover Letter Draft"));
+    fireEvent.click(screen.getByText("Improve with AI"));
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
-        "/api/jobs/job-456/ai/cover-letter",
-        expect.objectContaining({ method: "POST" })
+        "/api/jobs/job-456/ai/rewrite",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining('"type":"cover_letter"'),
+        })
       );
+      const body = JSON.parse(mockFetch.mock.calls[1][1].body);
+      expect(body.content).toBe("My cover letter draft");
     });
   });
 
+  it("sends user instructions to the rewrite endpoint when provided", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("My cover letter draft");
+
+    const instructionsInput = screen.getByPlaceholderText(/improvement instructions/i);
+    fireEvent.change(instructionsInput, { target: { value: "use a more formal tone" } });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ improved: "Formal cover letter" }),
+    });
+    fireEvent.click(screen.getByText("Improve with AI"));
+
+    await waitFor(() => {
+      const body = JSON.parse(mockFetch.mock.calls[1][1].body);
+      expect(body.instructions).toBe("use a more formal tone");
+    });
+  });
+
+  it("shows compare mode with Current and Improved panels after rewrite", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("Original draft");
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ improved: "Improved draft" }),
+    });
+    fireEvent.click(screen.getByText("Improve with AI"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Current")).toBeInTheDocument();
+      expect(screen.getByText("Improved")).toBeInTheDocument();
+      expect(screen.getByText("Keep Current")).toBeInTheDocument();
+      expect(screen.getByText("Use Improved Version")).toBeInTheDocument();
+    });
+  });
+
+  it("replaces draft with improved version when Use Improved Version is clicked", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("Original draft");
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ improved: "Improved draft" }),
+    });
+    fireEvent.click(screen.getByText("Improve with AI"));
+    await waitFor(() => screen.getByText("Use Improved Version"));
+    fireEvent.click(screen.getByText("Use Improved Version"));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("Improved draft")).toBeInTheDocument();
+      expect(screen.queryByText("Current")).not.toBeInTheDocument();
+    });
+  });
+
+  it("discards improved version and returns to normal mode when Keep Current is clicked", async () => {
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("Original draft");
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ improved: "Improved draft" }),
+    });
+    fireEvent.click(screen.getByText("Improve with AI"));
+    await waitFor(() => screen.getByText("Keep Current"));
+    fireEvent.click(screen.getByText("Keep Current"));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("Original draft")).toBeInTheDocument();
+      expect(screen.queryByText("Current")).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows error toast when rewrite fails", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { toast } = require("sonner");
+    render(<CoverLetterGenerator {...DEFAULT_PROPS} />);
+    await generateDraft("My draft");
+
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: "Rewrite failed." }),
+    });
+    fireEvent.click(screen.getByText("Improve with AI"));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Rewrite failed.");
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Save flow
+  // -------------------------------------------------------------------------
   it("calls the correct save endpoint with cover_letter type", async () => {
     mockFetch
       .mockResolvedValueOnce({
