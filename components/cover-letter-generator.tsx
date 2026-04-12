@@ -121,12 +121,7 @@ export function CoverLetterGenerator({
             />
 
             {/* Save button */}
-            <Button
-              variant="outline"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="w-full"
-            >
+            <Button variant="outline" onClick={handleSave} disabled={isSaving} className="w-full">
               {isSaving ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (

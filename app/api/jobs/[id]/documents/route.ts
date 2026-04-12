@@ -7,10 +7,7 @@ import { prisma } from "@/lib/prisma";
 // Save a draft as a Document record linked to this job.
 // Body: { name: string, type: string, content: string }
 // ---------------------------------------------------------------------------
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   // 1. Auth check
@@ -42,17 +39,11 @@ export async function POST(
   };
 
   if (!name?.trim() || !type?.trim() || !content?.trim()) {
-    return NextResponse.json(
-      { error: "name, type, and content are required" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "name, type, and content are required" }, { status: 400 });
   }
 
   if (content.length > 100_000) {
-    return NextResponse.json(
-      { error: "Content exceeds maximum allowed size." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Content exceeds maximum allowed size." }, { status: 400 });
   }
 
   // 4. Create Document + DocumentVersion + JobDocumentLink in one transaction
@@ -86,7 +77,10 @@ export async function POST(
       return { document, version };
     });
 
-    return NextResponse.json({ document: result.document, version: result.version }, { status: 201 });
+    return NextResponse.json(
+      { document: result.document, version: result.version },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("[Document save error]", err);
     return NextResponse.json(
