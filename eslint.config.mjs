@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prompt files contain large string literals — exclude from linting
+    "lib/prompts/**",
   ]),
 ]);
 
