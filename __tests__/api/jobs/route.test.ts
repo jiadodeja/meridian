@@ -175,12 +175,15 @@ describe("POST /api/jobs", () => {
   it("seeds an initial stage history row on creation", async () => {
     auth();
     mockJobCreate.mockResolvedValue(baseJob);
+    mockStageHistoryCreate.mockResolvedValue({});
     await POST(makeRequest("POST", { title: "SWE", company: "Acme" }));
-    // The stageHistory.create is called nested inside job.create via Prisma relation
-    expect(mockJobCreate).toHaveBeenCalledWith(
+    // Stage history is written as a separate call after job.create
+    expect(mockStageHistoryCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          stageHistory: expect.objectContaining({ create: expect.anything() }),
+          jobId: JOB_ID,
+          fromStage: null,
+          toStage: "Interested",
         }),
       })
     );

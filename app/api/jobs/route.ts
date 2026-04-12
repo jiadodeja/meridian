@@ -82,33 +82,39 @@ export async function POST(request: NextRequest) {
 
   const initialStage = parsed.data.stage ?? "Interested";
 
-  const job = await prisma.job.create({
-    data: {
-      userId: user.id,
-      title: parsed.data.title,
-      company: parsed.data.company,
-      location: parsed.data.location ?? null,
-      stage: initialStage,
-      priority: parsed.data.priority ?? false,
-      deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null,
-      stageChangedAt: new Date(),
-      stageHistory: {
-        create: { fromStage: null, toStage: initialStage },
+  let job;
+  try {
+    job = await prisma.job.create({
+      data: {
+        userId: user.id,
+        title: parsed.data.title,
+        company: parsed.data.company,
+        location: parsed.data.location ?? null,
+        stage: initialStage,
+        priority: parsed.data.priority ?? false,
+        deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null,
+        stageChangedAt: new Date(),
       },
-    },
-    select: {
-      id: true,
-      title: true,
-      company: true,
-      location: true,
-      stage: true,
-      priority: true,
-      deadline: true,
-      appliedAt: true,
-      updatedAt: true,
-      createdAt: true,
-    },
-  });
+      select: {
+        id: true,
+        title: true,
+        company: true,
+        location: true,
+        stage: true,
+        priority: true,
+        deadline: true,
+        appliedAt: true,
+        updatedAt: true,
+        createdAt: true,
+      },
+    });
+    await prisma.jobStageHistory.create({
+      data: { jobId: job.id, fromStage: null, toStage: initialStage },
+    });
+  } catch (err) {
+    console.error("[POST /api/jobs]", err);
+    return NextResponse.json({ error: "Failed to create job." }, { status: 500 });
+  }
 
   return NextResponse.json({ job }, { status: 201 });
 }

@@ -30,6 +30,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { StageSelector, STAGES, stageCardColors, type Stage } from "@/components/stage-selector";
+import JobControls, {
+  type FilterState,
+  type SortState,
+  type SortField,
+  type StageFilter,
+} from "@/components/job-controls";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -115,6 +121,13 @@ export default function DashboardPage() {
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [filter, setFilter] = useState<FilterState>({
+    stage: "all",
+    location: "",
+    deadlineFilter: "all",
+    search: "",
+  });
+  const [sort, setSort] = useState<SortState>({ field: "last_activity", direction: "desc" });
   // --- Delete job state ---
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -286,6 +299,58 @@ export default function DashboardPage() {
 
   // --- All possible pipeline stages ---
   const allStages = ["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"];
+
+  // --- Derived: filtered + sorted job list ---
+  const displayedJobs = (() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dueSoonCutoff = new Date(today);
+    dueSoonCutoff.setDate(dueSoonCutoff.getDate() + 14);
+
+    let result = [...jobs];
+
+    if (filter.search.trim()) {
+      const q = filter.search.trim().toLowerCase();
+      result = result.filter((j) => j.title.toLowerCase().includes(q));
+    }
+
+    if (filter.stage !== "all") {
+      result = result.filter((j) => j.stage === filter.stage);
+    }
+
+    if (filter.location.trim()) {
+      const q = filter.location.trim().toLowerCase();
+      result = result.filter((j) => j.location?.toLowerCase().includes(q));
+    }
+
+    if (filter.deadlineFilter !== "all") {
+      result = result.filter((j) => {
+        if (filter.deadlineFilter === "no_deadline") return j.deadline === null;
+        if (!j.deadline) return false;
+        const d = new Date(j.deadline);
+        if (filter.deadlineFilter === "overdue") return d < today;
+        if (filter.deadlineFilter === "due_soon") return d >= today && d <= dueSoonCutoff;
+        return true;
+      });
+    }
+
+    const fieldMap: Record<SortField, (j: Job) => number | string> = {
+      last_activity: (j) => new Date(j.updatedAt).getTime(),
+      created: (j) => new Date(j.createdAt).getTime(),
+      company: (j) => j.company.toLowerCase(),
+      deadline: (j) => (j.deadline ? new Date(j.deadline).getTime() : Infinity),
+    };
+
+    result.sort((a, b) => {
+      const va = fieldMap[sort.field](a);
+      const vb = fieldMap[sort.field](b);
+      const cmp =
+        typeof va === "string" ? va.localeCompare(vb as string) : (va as number) - (vb as number);
+      return sort.direction === "asc" ? cmp : -cmp;
+    });
+
+    return result;
+  })();
 
   return (
     <div className="flex flex-col gap-6">
@@ -492,6 +557,9 @@ export default function DashboardPage() {
         </Card>
       )}
 
+      {/* Filter + sort controls */}
+      <JobControls filter={filter} sort={sort} onFilterChange={setFilter} onSortChange={setSort} />
+
       {/* Job cards */}
       {isLoading ? (
         <div className="flex items-center gap-2 py-8 text-sm">
@@ -504,9 +572,13 @@ export default function DashboardPage() {
             No jobs yet. Click &quot;Add Job&quot; to start tracking your applications.
           </p>
         </div>
+      ) : displayedJobs.length === 0 ? (
+        <div className="bg-card ring-foreground/10 rounded-xl p-6 ring-1">
+          <p className="text-muted-foreground text-sm">No jobs match the current filters.</p>
+        </div>
       ) : (
         <div className="grid gap-3">
-          {jobs.map((job) => (
+          {displayedJobs.map((job) => (
             <Card key={job.id} className="relative shadow-sm transition-shadow hover:shadow-md">
               {/* Action buttons — top right corner of card */}
               {editingJobId !== job.id && confirmDeleteId !== job.id && (
