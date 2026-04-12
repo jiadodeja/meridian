@@ -3,6 +3,7 @@
 import { InterviewTracker } from "@/components/interview-tracker";
 import { FollowUpTracker } from "@/components/follow-up-tracker";
 import { ActivityTimeline } from "@/components/activity-timeline";
+import { ResumeGenerator } from "@/components/resume-generator";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -99,6 +100,7 @@ export default function JobDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingOverview, setIsSavingOverview] = useState(false);
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
 
   const overviewForm = useForm<OverviewFormValues>({
     resolver: zodResolver(overviewSchema),
@@ -140,6 +142,18 @@ export default function JobDetailPage() {
         const data = await res.json();
         const j: Job = data.job;
         setJob(j);
+
+        const [profileRes, expRes] = await Promise.all([
+          fetch("/api/profile"),
+          fetch("/api/profile/experiences"),
+        ]);
+        if (profileRes.ok && expRes.ok) {
+          const profileData = await profileRes.json();
+          const expData = await expRes.json();
+          const hasName = !!(profileData.profile?.firstName || profileData.profile?.lastName);
+          const hasExperience = (expData.experiences ?? []).length > 0;
+          setHasProfile(hasName && hasExperience);
+        }
 
         overviewForm.reset({
           title: j.title,
@@ -523,6 +537,7 @@ export default function JobDetailPage() {
         <div className="flex flex-col gap-6">
           <InterviewTracker jobId={job.id} />
           <FollowUpTracker jobId={job.id} />
+          <ResumeGenerator jobId={job.id} hasProfile={hasProfile} />
 
           {/* Notes */}
           <Card className="shadow-sm">
