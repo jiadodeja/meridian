@@ -538,8 +538,18 @@ export default function JobDetailPage() {
         <div className="flex flex-col gap-6">
           <InterviewTracker jobId={job.id} />
           <FollowUpTracker jobId={job.id} />
-          <ResumeGenerator jobId={job.id} hasProfile={hasProfile} />
-          <CoverLetterGenerator jobId={job.id} hasProfile={hasProfile} />
+          <ResumeGenerator
+            jobId={job.id}
+            jobTitle={job.title}
+            jobCompany={job.company}
+            hasProfile={hasProfile}
+          />
+          <CoverLetterGenerator
+            jobId={job.id}
+            jobTitle={job.title}
+            jobCompany={job.company}
+            hasProfile={hasProfile}
+          />
 
           {/* Notes */}
           <Card className="shadow-sm">
