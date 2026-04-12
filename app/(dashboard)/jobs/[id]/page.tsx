@@ -4,6 +4,7 @@ import { InterviewTracker } from "@/components/interview-tracker";
 import { FollowUpTracker } from "@/components/follow-up-tracker";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { ResumeGenerator } from "@/components/resume-generator";
+import { CoverLetterGenerator } from "@/components/cover-letter-generator";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -538,6 +539,7 @@ export default function JobDetailPage() {
           <InterviewTracker jobId={job.id} />
           <FollowUpTracker jobId={job.id} />
           <ResumeGenerator jobId={job.id} hasProfile={hasProfile} />
+          <CoverLetterGenerator jobId={job.id} hasProfile={hasProfile} />
 
           {/* Notes */}
           <Card className="shadow-sm">
