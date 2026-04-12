@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Save, Sparkles } from "lucide-react";
+import { Loader2, Save, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +27,10 @@ export function CoverLetterGenerator({
 }: CoverLetterGeneratorProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRewriting, setIsRewriting] = useState(false);
   const [draft, setDraft] = useState<string>("");
+  const [instructions, setInstructions] = useState<string>("");
+  const [rewrittenDraft, setRewrittenDraft] = useState<string>("");
 
   // -------------------------------------------------------------------------
   // Generate
@@ -35,10 +38,9 @@ export function CoverLetterGenerator({
   async function handleGenerate() {
     setIsGenerating(true);
     setDraft("");
+    setRewrittenDraft("");
     try {
-      const res = await fetch(`/api/jobs/${jobId}/ai/cover-letter`, {
-        method: "POST",
-      });
+      const res = await fetch(`/api/jobs/${jobId}/ai/cover-letter`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error ?? "Failed to generate cover letter draft.");
@@ -49,6 +51,30 @@ export function CoverLetterGenerator({
       toast.error("Unable to reach the server.");
     } finally {
       setIsGenerating(false);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Rewrite
+  // -------------------------------------------------------------------------
+  async function handleRewrite() {
+    setIsRewriting(true);
+    try {
+      const res = await fetch(`/api/jobs/${jobId}/ai/rewrite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: draft, type: "cover_letter", instructions }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Failed to improve draft.");
+        return;
+      }
+      setRewrittenDraft(data.improved);
+    } catch {
+      toast.error("Unable to reach the server.");
+    } finally {
+      setIsRewriting(false);
     }
   }
 
@@ -111,24 +137,98 @@ export function CoverLetterGenerator({
               : "Generate Cover Letter Draft"}
         </Button>
 
-        {/* Editable draft textarea — only shown after a successful generation */}
+        {/* Draft area — only shown after a successful generation */}
         {draft && (
           <>
-            <textarea
-              className="border-input bg-background min-h-[400px] w-full rounded-md border px-3 py-2 text-sm"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
+            {rewrittenDraft ? (
+              /* ------- Compare mode ------- */
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground text-xs font-medium">Current</p>
+                    <textarea
+                      readOnly
+                      className="border-input bg-muted min-h-[350px] w-full rounded-md border px-3 py-2 text-sm"
+                      value={draft}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-green-600">Improved</p>
+                    <textarea
+                      readOnly
+                      className="border-input bg-muted min-h-[350px] w-full rounded-md border px-3 py-2 text-sm"
+                      value={rewrittenDraft}
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setRewrittenDraft("")}
+                  >
+                    Keep Current
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={() => {
+                      setDraft(rewrittenDraft);
+                      setRewrittenDraft("");
+                    }}
+                  >
+                    Use Improved Version
+                  </Button>
+                </div>
+              </>
+            ) : (
+              /* ------- Normal editing mode ------- */
+              <>
+                <textarea
+                  className="border-input bg-background min-h-[400px] w-full rounded-md border px-3 py-2 text-sm"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
 
-            {/* Save button */}
-            <Button variant="outline" onClick={handleSave} disabled={isSaving} className="w-full">
-              {isSaving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              {isSaving ? "Saving…" : "Save Draft to Document Library"}
-            </Button>
+                {/* Improve section */}
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                    placeholder='Improvement instructions, e.g. "use a more formal tone" (optional)'
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={handleRewrite}
+                    disabled={isRewriting}
+                    className="w-full"
+                  >
+                    {isRewriting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Wand2 className="mr-2 h-4 w-4" />
+                    )}
+                    {isRewriting ? "Improving…" : "Improve with AI"}
+                  </Button>
+                </div>
+
+                {/* Save button */}
+                <Button
+                  variant="outline"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="w-full"
+                >
+                  {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  {isSaving ? "Saving…" : "Save Draft to Document Library"}
+                </Button>
+              </>
+            )}
           </>
         )}
       </CardContent>
