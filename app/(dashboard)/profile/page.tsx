@@ -19,9 +19,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-import { ExperienceSection } from "./_components/ExperienceSection";
-import { EducationSection } from "./_components/EducationSection";
-import { SkillsSection } from "./_components/SkillsSection";
+import { ExperienceSection } from "./_components/experience-section";
+import { EducationSection } from "./_components/education-section";
+import { SkillsSection } from "./_components/skills-section";
 
 // ---------------------------------------------------------------------------
 // Schema + types
