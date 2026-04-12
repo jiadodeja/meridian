@@ -20,7 +20,10 @@ export default function Sidebar() {
     <aside className="bg-card flex w-60 flex-col border-r">
       {/* Wordmark */}
       <div className="flex h-16 items-center border-b px-5">
-        <span className="text-base font-bold tracking-tight">ATS for Candidates</span>
+        <div className="flex flex-col">
+          <span className="text-base font-bold tracking-tight">Meridian</span>
+          <span className="text-muted-foreground text-xs">The compass for your career.</span>
+        </div>
       </div>
 
       {/* Nav items */}

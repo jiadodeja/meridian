@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: {
     default: "Sign in",
-    template: "%s | ATS for Candidates",
+    template: "%s | Meridian",
   },
 };
 
@@ -21,10 +21,8 @@ export default function AuthLayout({ children }: AuthLayoutProps): React.JSX.Ele
     <div className="bg-muted/40 flex min-h-screen flex-col items-center justify-center p-4">
       {/* App wordmark above the card */}
       <div className="mb-8 flex flex-col items-center gap-2">
-        <span className="text-foreground text-2xl font-bold tracking-tight">
-          ATS for Candidates
-        </span>
-        <span className="text-muted-foreground text-sm">Your job search, organized.</span>
+        <span className="text-foreground text-2xl font-bold tracking-tight">Meridian</span>
+        <span className="text-muted-foreground text-sm">The compass for your career.</span>
       </div>
 
       {children}

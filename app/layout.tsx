@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ATS for Candidates",
+  title: "Meridian",
   description: "Track your job search in one place.",
 };
 
