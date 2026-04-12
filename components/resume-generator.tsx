@@ -56,17 +56,13 @@ export function ResumeGenerator({ jobId, hasProfile }: ResumeGeneratorProps) {
         {/* Profile incomplete warning */}
         {!hasProfile && (
           <p className="text-muted-foreground text-sm">
-            Complete your profile (name and at least one experience entry)
-            before generating a resume draft.
+            Complete your profile (name and at least one experience entry) before generating a
+            resume draft.
           </p>
         )}
 
         {/* Generate button */}
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating || !hasProfile}
-          className="w-full"
-        >
+        <Button onClick={handleGenerate} disabled={isGenerating || !hasProfile} className="w-full">
           {isGenerating ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
