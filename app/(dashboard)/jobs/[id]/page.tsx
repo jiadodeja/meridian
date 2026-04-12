@@ -2,6 +2,7 @@
 
 import { InterviewTracker } from "@/components/interview-tracker";
 import { FollowUpTracker } from "@/components/follow-up-tracker";
+import { ActivityTimeline } from "@/components/activity-timeline";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -280,331 +281,338 @@ export default function JobDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-3">
         {/* ----------------------------------------------------------------- */}
-        {/* Overview panel                                                     */}
+        {/* Left column — Overview + Notes                                     */}
         {/* ----------------------------------------------------------------- */}
-        <Card className="shadow-sm">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-base">Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...overviewForm}>
-              <div className="space-y-4">
-                {/* Title */}
-                <FormField
-                  control={overviewForm.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Job Title</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Company */}
-                <FormField
-                  control={overviewForm.control}
-                  name="company"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Location */}
-                <FormField
-                  control={overviewForm.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Location</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Optional" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Stage */}
-                <FormField
-                  control={overviewForm.control}
-                  name="stage"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Stage</FormLabel>
-                      <FormControl>
-                        <select
-                          className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                          value={field.value}
-                          onChange={field.onChange}
-                        >
-                          {STAGES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Source */}
-                <FormField
-                  control={overviewForm.control}
-                  name="source"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Source</FormLabel>
-                      <FormControl>
-                        <select
-                          className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                        >
-                          <option value="">— Select source —</option>
-                          {SOURCES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Experience Level */}
-                <FormField
-                  control={overviewForm.control}
-                  name="experienceLevel"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Experience Level</FormLabel>
-                      <FormControl>
-                        <select
-                          className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                        >
-                          <option value="">— Select level —</option>
-                          {EXPERIENCE_LEVELS.map((l) => (
-                            <option key={l} value={l}>
-                              {l}
-                            </option>
-                          ))}
-                        </select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Compensation */}
-                <FormField
-                  control={overviewForm.control}
-                  name="compensation"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Compensation</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Optional" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Applied At */}
-                <FormField
-                  control={overviewForm.control}
-                  name="appliedAt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Applied Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Deadline */}
-                <FormField
-                  control={overviewForm.control}
-                  name="deadline"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Deadline</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Priority + Remote row */}
-                <div className="flex gap-6">
+        <div className="flex flex-col gap-6">
+          <Card className="shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Overview</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...overviewForm}>
+                <div className="space-y-4">
+                  {/* Title */}
                   <FormField
                     control={overviewForm.control}
-                    name="priority"
+                    name="title"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                      <FormItem>
+                        <FormLabel>Job Title</FormLabel>
                         <FormControl>
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4"
-                            checked={field.value}
-                            onChange={field.onChange}
-                          />
+                          <Input {...field} />
                         </FormControl>
-                        <FormLabel className="cursor-pointer font-normal">Priority</FormLabel>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {/* Company */}
                   <FormField
                     control={overviewForm.control}
-                    name="isRemote"
+                    name="company"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                      <FormItem>
+                        <FormLabel>Company</FormLabel>
                         <FormControl>
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4"
-                            checked={field.value}
-                            onChange={field.onChange}
-                          />
+                          <Input {...field} />
                         </FormControl>
-                        <FormLabel className="cursor-pointer font-normal">Remote</FormLabel>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {/* Location */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Optional" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Stage */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="stage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Stage</FormLabel>
+                        <FormControl>
+                          <select
+                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                            value={field.value}
+                            onChange={field.onChange}
+                          >
+                            {STAGES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Source */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="source"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Source</FormLabel>
+                        <FormControl>
+                          <select
+                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                          >
+                            <option value="">— Select source —</option>
+                            {SOURCES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Experience Level */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="experienceLevel"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Experience Level</FormLabel>
+                        <FormControl>
+                          <select
+                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                          >
+                            <option value="">— Select level —</option>
+                            {EXPERIENCE_LEVELS.map((l) => (
+                              <option key={l} value={l}>
+                                {l}
+                              </option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Compensation */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="compensation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Compensation</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Optional" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Applied At */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="appliedAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Applied Date</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Deadline */}
+                  <FormField
+                    control={overviewForm.control}
+                    name="deadline"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Deadline</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Priority + Remote row */}
+                  <div className="flex gap-6">
+                    <FormField
+                      control={overviewForm.control}
+                      name="priority"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                          <FormControl>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4"
+                              checked={field.value}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="cursor-pointer font-normal">Priority</FormLabel>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={overviewForm.control}
+                      name="isRemote"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                          <FormControl>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4"
+                              checked={field.value}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="cursor-pointer font-normal">Remote</FormLabel>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={isSavingOverview}
+                    onClick={overviewForm.handleSubmit(onSaveOverview)}
+                  >
+                    {isSavingOverview ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {isSavingOverview ? "Saving…" : "Save Overview"}
+                  </Button>
                 </div>
-
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={isSavingOverview}
-                  onClick={overviewForm.handleSubmit(onSaveOverview)}
-                >
-                  {isSavingOverview ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="mr-2 h-4 w-4" />
-                  )}
-                  {isSavingOverview ? "Saving…" : "Save Overview"}
-                </Button>
-              </div>
-            </Form>
-          </CardContent>
-        </Card>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* ----------------------------------------------------------------- */}
-        {/* Notes panel                                                        */}
+        {/* Middle column — Interviews + Follow-ups + Notes                    */}
         {/* ----------------------------------------------------------------- */}
-        <Card className="shadow-sm">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-base">Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...notesForm}>
-              <div className="space-y-4">
-                {/* Description */}
-                <FormField
-                  control={notesForm.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Job Description</FormLabel>
-                      <FormControl>
-                        <textarea
-                          className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
-                          placeholder="Paste the job description here…"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+        <div className="flex flex-col gap-6">
+          <InterviewTracker jobId={job.id} />
+          <FollowUpTracker jobId={job.id} />
 
-                {/* Notes */}
-                <FormField
-                  control={notesForm.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Personal Notes</FormLabel>
-                      <FormControl>
-                        <textarea
-                          className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
-                          placeholder="Your thoughts, reminders, follow-up items…"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+          {/* Notes */}
+          <Card className="shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Notes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...notesForm}>
+                <div className="space-y-4">
+                  {/* Description */}
+                  <FormField
+                    control={notesForm.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Job Description</FormLabel>
+                        <FormControl>
+                          <textarea
+                            className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
+                            placeholder="Paste the job description here…"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                {/* Recruiter / Contact Notes */}
-                <FormField
-                  control={notesForm.control}
-                  name="recruiterNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Recruiter / Contact Notes</FormLabel>
-                      <FormControl>
-                        <textarea
-                          className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
-                          placeholder="Recruiter name, contact info, conversation notes…"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  {/* Notes */}
+                  <FormField
+                    control={notesForm.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Personal Notes</FormLabel>
+                        <FormControl>
+                          <textarea
+                            className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
+                            placeholder="Your thoughts, reminders, follow-up items…"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={isSavingNotes}
-                  onClick={notesForm.handleSubmit(onSaveNotes)}
-                >
-                  {isSavingNotes ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="mr-2 h-4 w-4" />
-                  )}
-                  {isSavingNotes ? "Saving…" : "Save Notes"}
-                </Button>
-              </div>
-            </Form>
-          </CardContent>
-        </Card>
+                  {/* Recruiter / Contact Notes */}
+                  <FormField
+                    control={notesForm.control}
+                    name="recruiterNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Recruiter / Contact Notes</FormLabel>
+                        <FormControl>
+                          <textarea
+                            className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
+                            placeholder="Recruiter name, contact info, conversation notes…"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={isSavingNotes}
+                    onClick={notesForm.handleSubmit(onSaveNotes)}
+                  >
+                    {isSavingNotes ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {isSavingNotes ? "Saving…" : "Save Notes"}
+                  </Button>
+                </div>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Right column — Activity Timeline                                   */}
+        {/* ----------------------------------------------------------------- */}
+        <ActivityTimeline jobId={job.id} />
       </div>
-
-      {/* Interview Tracking */}
-      <InterviewTracker jobId={job.id} />
-
-      {/* Follow-Up Reminders */}
-      <FollowUpTracker jobId={job.id} />
     </div>
   );
 }
