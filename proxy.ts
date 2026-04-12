@@ -59,6 +59,11 @@ export async function proxy(request: NextRequest) {
     return redirect("/dashboard");
   }
 
+  // Prevent bfcache from showing protected pages after logout.
+  if (user) {
+    supabaseResponse.headers.set("Cache-Control", "no-store");
+  }
+
   return supabaseResponse;
 }
 
