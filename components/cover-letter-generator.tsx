@@ -17,10 +17,7 @@ interface CoverLetterGeneratorProps {
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
-export function CoverLetterGenerator({
-  jobId,
-  hasProfile,
-}: CoverLetterGeneratorProps) {
+export function CoverLetterGenerator({ jobId, hasProfile }: CoverLetterGeneratorProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [draft, setDraft] = useState<string>("");
 
@@ -59,17 +56,13 @@ export function CoverLetterGenerator({
         {/* Profile incomplete warning */}
         {!hasProfile && (
           <p className="text-muted-foreground text-sm">
-            Complete your profile (name and at least one experience entry)
-            before generating a cover letter draft.
+            Complete your profile (name and at least one experience entry) before generating a cover
+            letter draft.
           </p>
         )}
 
         {/* Generate button */}
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating || !hasProfile}
-          className="w-full"
-        >
+        <Button onClick={handleGenerate} disabled={isGenerating || !hasProfile} className="w-full">
           {isGenerating ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

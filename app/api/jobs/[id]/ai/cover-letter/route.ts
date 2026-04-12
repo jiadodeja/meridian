@@ -96,10 +96,7 @@ function formatSkills(
 // ---------------------------------------------------------------------------
 // POST /api/jobs/[id]/ai/cover-letter
 // ---------------------------------------------------------------------------
-export async function POST(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   // 1. Auth check
@@ -182,17 +179,13 @@ export async function POST(
   ]);
 
   // 4. Split experiences into employment and projects
-  const employmentEntries =
-    profile?.experiences.filter((e) => e.type === "employment") ?? [];
-  const projectEntries =
-    profile?.experiences.filter((e) => e.type === "project") ?? [];
+  const employmentEntries = profile?.experiences.filter((e) => e.type === "employment") ?? [];
+  const projectEntries = profile?.experiences.filter((e) => e.type === "project") ?? [];
 
   // 5. Replace all {{placeholders}} with real data
-  const fullName =
-    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "";
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "";
 
-  const filledPrompt = COVER_LETTER_PROMPT
-    .replace(/\{\{candidate_name\}\}/g, fullName)
+  const filledPrompt = COVER_LETTER_PROMPT.replace(/\{\{candidate_name\}\}/g, fullName)
     .replace(/\{\{candidate_headline\}\}/g, profile?.headline ?? "")
     .replace(/\{\{candidate_location\}\}/g, profile?.location ?? "")
     .replace(/\{\{candidate_email\}\}/g, dbUser?.email ?? "")
