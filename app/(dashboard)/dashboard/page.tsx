@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, MapPin, Briefcase, Calendar, Pencil, X, Check } from "lucide-react";
+import {
+  Loader2,
+  Plus,
+  MapPin,
+  Briefcase,
+  Calendar,
+  SquarePen,
+  Trash2,
+  X,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -51,6 +61,51 @@ const createJobSchema = z.object({
 type CreateJobFormValues = z.infer<typeof createJobSchema>;
 
 // ---------------------------------------------------------------------------
+// GaugeRing — single SVG ring showing a percentage 0–100
+// ---------------------------------------------------------------------------
+function GaugeRing({
+  value,
+  color,
+  trackColor = "#e5e7eb",
+}: {
+  value: number | null;
+  color: string;
+  trackColor?: string;
+}) {
+  const size = 80;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 30;
+
+  const strokeWidth = 8;
+  const circumference = 2 * Math.PI * r;
+  const pct = value ?? 0;
+  const dash = (pct / 100) * circumference;
+  const gap = circumference - dash;
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {/* Track */}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={trackColor} strokeWidth={strokeWidth} />
+      {/* Fill */}
+      {value !== null && value > 0 && (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${gap}`}
+          transform={`rotate(-90 ${cx} ${cy})`}
+        />
+      )}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 export default function DashboardPage() {
@@ -59,6 +114,10 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // --- Delete job state ---
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // --- Edit job state ---
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
@@ -129,6 +188,53 @@ export default function DashboardPage() {
     acc[job.stage] = (acc[job.stage] || 0) + 1;
     return acc;
   }, {});
+
+  // Tier 1 metrics
+  const activeJobs = jobs.filter((j) => j.stage !== "Rejected" && j.stage !== "Archived").length;
+
+  const appliedTotal =
+    (stageCounts["Applied"] || 0) +
+    (stageCounts["Interview"] || 0) +
+    (stageCounts["Offer"] || 0) +
+    (stageCounts["Rejected"] || 0);
+
+  const responseRate =
+    appliedTotal > 0
+      ? Math.round(
+          (((stageCounts["Interview"] || 0) + (stageCounts["Offer"] || 0)) / appliedTotal) * 100
+        )
+      : null;
+
+  const offerDenominator =
+    (stageCounts["Interview"] || 0) + (stageCounts["Offer"] || 0) + (stageCounts["Rejected"] || 0);
+
+  const offerRate =
+    offerDenominator > 0
+      ? Math.round(((stageCounts["Offer"] || 0) / offerDenominator) * 100)
+      : null;
+
+  const rejectionRate =
+    appliedTotal > 0 ? Math.round(((stageCounts["Rejected"] || 0) / appliedTotal) * 100) : null;
+
+  // --- Delete a job ---
+  async function deleteJob(jobId: string) {
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/jobs/${jobId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        toast.error(data.error ?? "Failed to delete job.");
+        return;
+      }
+      setJobs((prev) => prev.filter((j) => j.id !== jobId));
+      setConfirmDeleteId(null);
+      toast.success("Job deleted.");
+    } catch {
+      toast.error("Unable to reach the server.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   // --- Start editing a job (fills form with current values) ---
   function startEditing(job: Job) {
@@ -224,6 +330,52 @@ export default function DashboardPage() {
             </div>
           );
         })}
+      </div>
+
+      {/* Metrics row: Active pipeline + 3 gauge rings */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* Active pipeline — plain count card */}
+        <div className="rounded-lg bg-gray-50 p-4">
+          <p className="text-xs font-medium text-gray-500">Active pipeline</p>
+          <p className="mt-2 text-3xl font-medium text-gray-800">{activeJobs}</p>
+          <p className="mt-1 text-xs text-gray-400">not rejected or archived</p>
+        </div>
+        {/* Response rate gauge */}
+        <div className="flex flex-col items-center justify-center rounded-lg bg-blue-50 p-4">
+          <div className="relative">
+            <GaugeRing value={responseRate} color="#1d4ed8" trackColor="#bfdbfe" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-sm font-medium text-blue-900">
+                {responseRate !== null ? `${responseRate}%` : "—"}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs font-medium text-blue-700">Response rate</p>
+        </div>
+        {/* Offer rate gauge */}
+        <div className="flex flex-col items-center justify-center rounded-lg bg-green-50 p-4">
+          <div className="relative">
+            <GaugeRing value={offerRate} color="#15803d" trackColor="#bbf7d0" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-sm font-medium text-green-900">
+                {offerRate !== null ? `${offerRate}%` : "—"}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs font-medium text-green-700">Offer rate</p>
+        </div>
+        {/* Rejection rate gauge */}
+        <div className="flex flex-col items-center justify-center rounded-lg bg-red-50 p-4">
+          <div className="relative">
+            <GaugeRing value={rejectionRate} color="#b91c1c" trackColor="#fecaca" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-sm font-medium text-red-900">
+                {rejectionRate !== null ? `${rejectionRate}%` : "—"}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs font-medium text-red-700">Rejection rate</p>
+        </div>
       </div>
 
       {/* Create job form (toggled) */}
@@ -356,21 +508,63 @@ export default function DashboardPage() {
         <div className="grid gap-3">
           {jobs.map((job) => (
             <Card key={job.id} className="relative shadow-sm transition-shadow hover:shadow-md">
-              {/* Edit (pencil) button — top right corner of card */}
-              {editingJobId !== job.id && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => startEditing(job)}
-                  title="Edit job"
-                  className="text-muted-foreground hover:text-foreground absolute top-2 right-2 h-8 w-8 p-0"
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
+              {/* Action buttons — top right corner of card */}
+              {editingJobId !== job.id && confirmDeleteId !== job.id && (
+                <div className="absolute top-2 right-2 flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => startEditing(job)}
+                    title="Edit job"
+                    className="text-muted-foreground hover:text-foreground h-8 w-8 p-0"
+                  >
+                    <SquarePen className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setConfirmDeleteId(job.id)}
+                    title="Delete job"
+                    className="h-8 w-8 p-0 text-red-400 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               )}
               <CardContent className="flex items-center gap-4 py-4">
-                {/* --- EDIT MODE: show inline edit form --- */}
-                {editingJobId === job.id ? (
+                {/* --- DELETE CONFIRM MODE --- */}
+                {confirmDeleteId === job.id ? (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-gray-800">
+                      Delete &quot;{job.title}&quot; at {job.company}?
+                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">This cannot be undone.</p>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={isDeleting}
+                        onClick={() => deleteJob(job.id)}
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        )}
+                        Delete
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isDeleting}
+                        onClick={() => setConfirmDeleteId(null)}
+                      >
+                        <X className="mr-1 h-3.5 w-3.5" />
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : editingJobId === job.id ? (
                   <div className="min-w-0 flex-1 space-y-3">
                     {/* Title input */}
                     <div>

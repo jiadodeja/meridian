@@ -78,6 +78,35 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 // ---------------------------------------------------------------------------
+// DELETE /api/jobs/[id]  — delete a job
+// ---------------------------------------------------------------------------
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Verify ownership
+  const existing = await prisma.job.findFirst({
+    where: { id, userId: user.id },
+  });
+
+  if (!existing) {
+    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
+
+  await prisma.job.delete({ where: { id } });
+
+  return NextResponse.json({ success: true });
+}
+
+// ---------------------------------------------------------------------------
 // PATCH /api/jobs/[id]  — update a job
 // ---------------------------------------------------------------------------
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
