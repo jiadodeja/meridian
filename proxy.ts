@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Refreshes the Supabase session on every request so it never expires
  * mid-session. Also enforces route protection:
  *
- * - Unauthenticated users hitting /dashboard are redirected to /login.
+ * - Unauthenticated users hitting any protected route are redirected to /login.
  * - Authenticated users hitting /register or /login are redirected to /dashboard.
  * - Root path / redirects to /dashboard (authenticated) or /login (unauthenticated).
  */
@@ -49,8 +49,11 @@ export async function proxy(request: NextRequest) {
     return redirect(user ? "/dashboard" : "/login");
   }
 
-  // Redirect unauthenticated users away from protected routes.
-  if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/settings"))) {
+  // Redirect unauthenticated users away from all protected routes.
+  // Public paths: login, register, and auth API routes.
+  const publicPaths = ["/login", "/register", "/api/auth/"];
+  const isPublic = publicPaths.some((p) => pathname.startsWith(p));
+  if (!user && !isPublic) {
     return redirect("/login");
   }
 
