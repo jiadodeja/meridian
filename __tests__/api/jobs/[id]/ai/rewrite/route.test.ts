@@ -112,6 +112,17 @@ describe("POST /api/jobs/[id]/ai/rewrite", () => {
     expect(res.status).toBe(400);
   });
 
+  it("returns 400 when content exceeds 100,000 characters", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ id: JOB_ID });
+    const res = await POST(
+      makeRequest({ content: "a".repeat(100_001), type: "resume" }),
+      makeParams()
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/exceeds maximum/i);
+  });
+
   it("returns 400 when type is invalid", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue({ id: JOB_ID });

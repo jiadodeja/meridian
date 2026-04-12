@@ -43,6 +43,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (typeof content !== "string" || content.trim().length === 0) {
     return NextResponse.json({ error: "content is required." }, { status: 400 });
   }
+  if (content.length > 100_000) {
+    return NextResponse.json({ error: "content exceeds maximum allowed length." }, { status: 400 });
+  }
   if (type !== "resume" && type !== "cover_letter") {
     return NextResponse.json(
       { error: "type must be 'resume' or 'cover_letter'." },
