@@ -46,6 +46,7 @@ const jobDetailSelect = {
   isRemote: true,
   experienceLevel: true,
   stageChangedAt: true,
+  outcomeAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;

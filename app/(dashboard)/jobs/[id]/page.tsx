@@ -567,8 +567,13 @@ export default function JobDetailPage() {
                 </CardContent>
               </Card>
             </div>
-
             <div className="lg:col-span-2">
+              <OutcomeControls
+                jobId={job.id}
+                currentStage={job.stage}
+                outcomeAt={job.outcomeAt}
+                onOutcomeChange={handleOutcomeChange}
+              />
               <ActivityTimeline jobId={job.id} />
             </div>
           </div>
