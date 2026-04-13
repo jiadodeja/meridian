@@ -18,6 +18,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ExperienceSection } from "./_components/experience-section";
 import { EducationSection } from "./_components/education-section";
@@ -157,195 +158,243 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex items-center gap-2 py-4 text-sm">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span className="text-muted-foreground">Loading profile…</span>
-        </div>
-      ) : (
-        <Form {...form}>
-          <div className="flex flex-col gap-6">
-            <Card className="w-full max-w-2xl shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg">Identity &amp; Contact</CardTitle>
-                <CardDescription>Your name and contact information.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="bg-muted/50 text-muted-foreground flex items-center gap-2 rounded-md px-3 py-2 text-xs">
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>
-                    First name, last name, and email can only be changed in{" "}
-                    <a href="/settings" className="font-medium underline">
-                      Settings
-                    </a>
-                    .
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">First name *</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="First name"
-                            {...field}
-                            disabled
-                            className="bg-muted/50 cursor-not-allowed"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">Last name *</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Last name"
-                            {...field}
-                            disabled
-                            className="bg-muted/50 cursor-not-allowed"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-semibold">Email</label>
-                  <Input
-                    value={userEmail}
-                    disabled
-                    className="bg-muted/50 mt-1 cursor-not-allowed"
-                  />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="headline"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="font-semibold">Headline</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Senior Software Engineer" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">Phone</FormLabel>
-                        <FormControl>
-                          <Input placeholder="(555) 123-4567" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="location"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">Location</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. New York, NY" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="linkedIn"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">LinkedIn URL</FormLabel>
-                        <FormControl>
-                          <Input placeholder="https://linkedin.com/in/..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="website"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="font-semibold">Website</FormLabel>
-                        <FormControl>
-                          <Input placeholder="https://your-site.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+      <Tabs defaultValue="identity">
+        <TabsList
+          variant="line"
+          className="mb-6 h-auto w-full justify-start gap-0 rounded-none border-b bg-transparent pb-0"
+        >
+          <TabsTrigger value="identity" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Identity &amp; Contact
+          </TabsTrigger>
+          <TabsTrigger
+            value="experience"
+            className="[&::after]:bg-foreground rounded-none px-4 pb-3"
+          >
+            Experience
+          </TabsTrigger>
+          <TabsTrigger
+            value="education"
+            className="[&::after]:bg-foreground rounded-none px-4 pb-3"
+          >
+            Education
+          </TabsTrigger>
+          <TabsTrigger value="skills" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Skills
+          </TabsTrigger>
+        </TabsList>
 
-            <Card className="w-full max-w-2xl shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg">Professional Summary</CardTitle>
-                <CardDescription>
-                  A brief paragraph about your background and goals.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="summary"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="font-semibold">Summary</FormLabel>
-                      <FormControl>
-                        <textarea
-                          className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[120px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                          placeholder="Write a brief summary about your professional background, key skills, and career objectives…"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-
-            <div className="max-w-2xl">
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                disabled={isSubmitting}
-                onClick={form.handleSubmit(onSubmit)}
-              >
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isSubmitting ? "Saving…" : "Save Profile"}
-              </Button>
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 1 — Identity & Contact                                         */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="identity">
+          {isLoading ? (
+            <div className="flex items-center gap-2 py-4 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span className="text-muted-foreground">Loading profile…</span>
             </div>
-          </div>
-        </Form>
-      )}
+          ) : (
+            <Form {...form}>
+              <div className="flex flex-col gap-6">
+                <Card className="w-full max-w-2xl shadow-sm">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg">Identity &amp; Contact</CardTitle>
+                    <CardDescription>Your name and contact information.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="bg-muted/50 text-muted-foreground flex items-center gap-2 rounded-md px-3 py-2 text-xs">
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>
+                        First name, last name, and email can only be changed in{" "}
+                        <a href="/settings" className="font-medium underline">
+                          Settings
+                        </a>
+                        .
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">First name *</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="First name"
+                                {...field}
+                                disabled
+                                className="bg-muted/50 cursor-not-allowed"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">Last name *</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Last name"
+                                {...field}
+                                disabled
+                                className="bg-muted/50 cursor-not-allowed"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-semibold">Email</label>
+                      <Input
+                        value={userEmail}
+                        disabled
+                        className="bg-muted/50 mt-1 cursor-not-allowed"
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="headline"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="font-semibold">Headline</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Senior Software Engineer" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">Phone</FormLabel>
+                            <FormControl>
+                              <Input placeholder="(555) 123-4567" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="location"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">Location</FormLabel>
+                            <FormControl>
+                              <Input placeholder="e.g. New York, NY" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="linkedIn"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">LinkedIn URL</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://linkedin.com/in/..." {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="website"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="font-semibold">Website</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://your-site.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
 
-      <ExperienceSection />
-      <EducationSection />
-      <SkillsSection />
+                <Card className="w-full max-w-2xl shadow-sm">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-lg">Professional Summary</CardTitle>
+                    <CardDescription>
+                      A brief paragraph about your background and goals.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="summary"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="font-semibold">Summary</FormLabel>
+                          <FormControl>
+                            <textarea
+                              className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[120px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                              placeholder="Write a brief summary about your professional background, key skills, and career objectives…"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <div className="max-w-2xl">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="w-full"
+                    disabled={isSubmitting}
+                    onClick={form.handleSubmit(onSubmit)}
+                  >
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isSubmitting ? "Saving…" : "Save Profile"}
+                  </Button>
+                </div>
+              </div>
+            </Form>
+          )}
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 2 — Experience                                                 */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="experience">
+          <ExperienceSection />
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 3 — Education                                                  */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="education">
+          <EducationSection />
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 4 — Skills                                                     */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="skills">
+          <SkillsSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StageSelector, STAGES, type Stage } from "@/components/stage-selector";
 
 // ---------------------------------------------------------------------------
@@ -305,359 +306,393 @@ export default function JobDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <Tabs defaultValue="overview">
+        <TabsList
+          variant="line"
+          className="mb-6 h-auto w-full justify-start gap-0 rounded-none border-b bg-transparent pb-0"
+        >
+          <TabsTrigger value="overview" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger
+            value="interviews"
+            className="[&::after]:bg-foreground rounded-none px-4 pb-3"
+          >
+            Interviews &amp; Follow-ups
+          </TabsTrigger>
+          <TabsTrigger
+            value="documents"
+            className="[&::after]:bg-foreground rounded-none px-4 pb-3"
+          >
+            Documents
+          </TabsTrigger>
+          <TabsTrigger value="notes" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Notes
+          </TabsTrigger>
+        </TabsList>
+
         {/* ----------------------------------------------------------------- */}
-        {/* Left column — Overview + Notes                                     */}
+        {/* Tab 1 — Overview + Timeline                                        */}
         {/* ----------------------------------------------------------------- */}
-        <div className="flex flex-col gap-6">
-          <Card className="shadow-sm">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-base">Overview</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Form {...overviewForm}>
-                <div className="space-y-4">
-                  {/* Title */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Job Title</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+        <TabsContent value="overview">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-1">
+              <Card className="shadow-sm">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base">Overview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Form {...overviewForm}>
+                    <div className="space-y-4">
+                      {/* Title */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Job Title</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Company */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="company"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Company</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Company */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="company"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Company</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Location */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="location"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Optional" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Location */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="location"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Location</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Optional" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Stage */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="stage"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Stage</FormLabel>
-                        <FormControl>
-                          <select
-                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                            value={field.value}
-                            onChange={field.onChange}
-                          >
-                            {STAGES.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Stage */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="stage"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stage</FormLabel>
+                            <FormControl>
+                              <select
+                                className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                                value={field.value}
+                                onChange={field.onChange}
+                              >
+                                {STAGES.map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Source */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="source"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Source</FormLabel>
-                        <FormControl>
-                          <select
-                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          >
-                            <option value="">— Select source —</option>
-                            {SOURCES.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Source */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="source"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Source</FormLabel>
+                            <FormControl>
+                              <select
+                                className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                                value={field.value ?? ""}
+                                onChange={field.onChange}
+                              >
+                                <option value="">— Select source —</option>
+                                {SOURCES.map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Experience Level */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="experienceLevel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Experience Level</FormLabel>
-                        <FormControl>
-                          <select
-                            className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          >
-                            <option value="">— Select level —</option>
-                            {EXPERIENCE_LEVELS.map((l) => (
-                              <option key={l} value={l}>
-                                {l}
-                              </option>
-                            ))}
-                          </select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Experience Level */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="experienceLevel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Experience Level</FormLabel>
+                            <FormControl>
+                              <select
+                                className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
+                                value={field.value ?? ""}
+                                onChange={field.onChange}
+                              >
+                                <option value="">— Select level —</option>
+                                {EXPERIENCE_LEVELS.map((l) => (
+                                  <option key={l} value={l}>
+                                    {l}
+                                  </option>
+                                ))}
+                              </select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Compensation */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="compensation"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Compensation</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Optional" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Compensation */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="compensation"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Compensation</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Optional" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Applied At */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="appliedAt"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Applied Date</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Applied At */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="appliedAt"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Applied Date</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Deadline */}
-                  <FormField
-                    control={overviewForm.control}
-                    name="deadline"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Deadline</FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      {/* Deadline */}
+                      <FormField
+                        control={overviewForm.control}
+                        name="deadline"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Deadline</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* Priority + Remote row */}
-                  <div className="flex gap-6">
+                      {/* Priority + Remote row */}
+                      <div className="flex gap-6">
+                        <FormField
+                          control={overviewForm.control}
+                          name="priority"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                              <FormControl>
+                                <input
+                                  type="checkbox"
+                                  className="h-4 w-4"
+                                  checked={field.value}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="cursor-pointer font-normal">Priority</FormLabel>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={overviewForm.control}
+                          name="isRemote"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                              <FormControl>
+                                <input
+                                  type="checkbox"
+                                  className="h-4 w-4"
+                                  checked={field.value}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel className="cursor-pointer font-normal">Remote</FormLabel>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <Button
+                        type="button"
+                        className="w-full"
+                        disabled={isSavingOverview}
+                        onClick={overviewForm.handleSubmit(onSaveOverview)}
+                      >
+                        {isSavingOverview ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Save className="mr-2 h-4 w-4" />
+                        )}
+                        {isSavingOverview ? "Saving…" : "Save Overview"}
+                      </Button>
+                    </div>
+                  </Form>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="lg:col-span-2">
+              <ActivityTimeline jobId={job.id} />
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 2 — Interviews & Follow-ups                                    */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="interviews">
+          <div className="flex max-w-2xl flex-col gap-6">
+            <InterviewTracker jobId={job.id} />
+            <FollowUpTracker jobId={job.id} />
+          </div>
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 3 — Documents                                                  */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="documents">
+          <div className="flex max-w-2xl flex-col gap-6">
+            <ResumeGenerator
+              jobId={job.id}
+              jobTitle={job.title}
+              jobCompany={job.company}
+              hasProfile={hasProfile}
+            />
+            <CoverLetterGenerator
+              jobId={job.id}
+              jobTitle={job.title}
+              jobCompany={job.company}
+              hasProfile={hasProfile}
+            />
+          </div>
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 4 — Notes                                                      */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="notes">
+          <div className="max-w-2xl">
+            <Card className="shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Notes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Form {...notesForm}>
+                  <div className="space-y-4">
+                    {/* Description */}
                     <FormField
-                      control={overviewForm.control}
-                      name="priority"
+                      control={notesForm.control}
+                      name="description"
                       render={({ field }) => (
-                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                        <FormItem>
+                          <FormLabel>Job Description</FormLabel>
                           <FormControl>
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4"
-                              checked={field.value}
-                              onChange={field.onChange}
+                            <textarea
+                              className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
+                              placeholder="Paste the job description here…"
+                              {...field}
                             />
                           </FormControl>
-                          <FormLabel className="cursor-pointer font-normal">Priority</FormLabel>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    {/* Notes */}
                     <FormField
-                      control={overviewForm.control}
-                      name="isRemote"
+                      control={notesForm.control}
+                      name="notes"
                       render={({ field }) => (
-                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                        <FormItem>
+                          <FormLabel>Personal Notes</FormLabel>
                           <FormControl>
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4"
-                              checked={field.value}
-                              onChange={field.onChange}
+                            <textarea
+                              className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
+                              placeholder="Your thoughts, reminders, follow-up items…"
+                              {...field}
                             />
                           </FormControl>
-                          <FormLabel className="cursor-pointer font-normal">Remote</FormLabel>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    {/* Recruiter / Contact Notes */}
+                    <FormField
+                      control={notesForm.control}
+                      name="recruiterNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Recruiter / Contact Notes</FormLabel>
+                          <FormControl>
+                            <textarea
+                              className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
+                              placeholder="Recruiter name, contact info, conversation notes…"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled={isSavingNotes}
+                      onClick={notesForm.handleSubmit(onSaveNotes)}
+                    >
+                      {isSavingNotes ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="mr-2 h-4 w-4" />
+                      )}
+                      {isSavingNotes ? "Saving…" : "Save Notes"}
+                    </Button>
                   </div>
-
-                  <Button
-                    type="button"
-                    className="w-full"
-                    disabled={isSavingOverview}
-                    onClick={overviewForm.handleSubmit(onSaveOverview)}
-                  >
-                    {isSavingOverview ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-2 h-4 w-4" />
-                    )}
-                    {isSavingOverview ? "Saving…" : "Save Overview"}
-                  </Button>
-                </div>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* ----------------------------------------------------------------- */}
-        {/* Middle column — Interviews + Follow-ups + Notes                    */}
-        {/* ----------------------------------------------------------------- */}
-        <div className="flex flex-col gap-6">
-          <InterviewTracker jobId={job.id} />
-          <FollowUpTracker jobId={job.id} />
-
-          {/* Outcome Controls */}
-          <OutcomeControls
-            jobId={job.id}
-            currentStage={job.stage}
-            outcomeAt={job.outcomeAt}
-            onOutcomeChange={handleOutcomeChange}
-          />
-
-          <ResumeGenerator
-            jobId={job.id}
-            jobTitle={job.title}
-            jobCompany={job.company}
-            hasProfile={hasProfile}
-          />
-          <CoverLetterGenerator
-            jobId={job.id}
-            jobTitle={job.title}
-            jobCompany={job.company}
-            hasProfile={hasProfile}
-          />
-
-          {/* Notes */}
-          <Card className="shadow-sm">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-base">Notes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Form {...notesForm}>
-                <div className="space-y-4">
-                  {/* Description */}
-                  <FormField
-                    control={notesForm.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Job Description</FormLabel>
-                        <FormControl>
-                          <textarea
-                            className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
-                            placeholder="Paste the job description here…"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Notes */}
-                  <FormField
-                    control={notesForm.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Personal Notes</FormLabel>
-                        <FormControl>
-                          <textarea
-                            className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
-                            placeholder="Your thoughts, reminders, follow-up items…"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Recruiter / Contact Notes */}
-                  <FormField
-                    control={notesForm.control}
-                    name="recruiterNotes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Recruiter / Contact Notes</FormLabel>
-                        <FormControl>
-                          <textarea
-                            className="border-input bg-background min-h-[120px] w-full rounded-md border px-3 py-2 text-sm"
-                            placeholder="Recruiter name, contact info, conversation notes…"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <Button
-                    type="button"
-                    className="w-full"
-                    disabled={isSavingNotes}
-                    onClick={notesForm.handleSubmit(onSaveNotes)}
-                  >
-                    {isSavingNotes ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-2 h-4 w-4" />
-                    )}
-                    {isSavingNotes ? "Saving…" : "Save Notes"}
-                  </Button>
-                </div>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* ----------------------------------------------------------------- */}
-        {/* Right column — Activity Timeline                                   */}
-        {/* ----------------------------------------------------------------- */}
-        <ActivityTimeline jobId={job.id} />
-      </div>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
