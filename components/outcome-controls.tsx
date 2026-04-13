@@ -37,6 +37,8 @@ export function OutcomeControls({
 }: OutcomeControlsProps) {
   const [isUpdating, setIsUpdating] = useState(false);
   const [confirmAction, setConfirmAction] = useState<"archive" | "reject" | "restore" | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState("Interested");
+  const [isLoadingTarget, setIsLoadingTarget] = useState(false);
 
   const isFinalStage = currentStage === "Archived" || currentStage === "Rejected";
 
@@ -67,7 +69,7 @@ export function OutcomeControls({
       } else if (newStage === "Rejected") {
         toast.success("Job marked as rejected.");
       } else {
-        toast.success("Job restored to active pipeline.");
+        toast.success(`Job restored to "${newStage}" stage.`);
       }
     } catch {
       toast.error("Unable to reach the server.");
@@ -77,11 +79,29 @@ export function OutcomeControls({
   }
 
   // ---------------------------------------------------------------------------
-  // Determine restore target — go back to "Interested" as safe default
-  // (The stage history preserves what the previous stage was)
+  // When user clicks "Restore", fetch the previous stage first so we can
+  // show them WHERE the job will be restored to before they confirm.
   // ---------------------------------------------------------------------------
+  async function startRestore() {
+    setIsLoadingTarget(true);
+    try {
+      const res = await fetch(`/api/jobs/${jobId}/previous-stage`);
+      if (res.ok) {
+        const data = await res.json();
+        setRestoreTarget(data.previousStage);
+      } else {
+        setRestoreTarget("Interested");
+      }
+    } catch {
+      setRestoreTarget("Interested");
+    } finally {
+      setIsLoadingTarget(false);
+      setConfirmAction("restore");
+    }
+  }
+
   function handleRestore() {
-    changeStage("Interested");
+    changeStage(restoreTarget);
   }
 
   // ---------------------------------------------------------------------------
@@ -122,7 +142,7 @@ export function OutcomeControls({
               <div className="space-y-2 rounded-md border border-blue-200 bg-blue-50 p-3">
                 <p className="text-sm text-blue-800">Restore this job to your active pipeline?</p>
                 <p className="text-xs text-blue-600">
-                  It will move back to &quot;Interested&quot; stage. All history is preserved.
+                  It will move back to &quot;{restoreTarget}&quot; stage. All history is preserved.
                 </p>
                 <div className="flex gap-2">
                   <Button size="sm" disabled={isUpdating} onClick={handleRestore}>
@@ -147,10 +167,15 @@ export function OutcomeControls({
               <Button
                 variant="outline"
                 className="w-full"
-                onClick={() => setConfirmAction("restore")}
+                disabled={isLoadingTarget}
+                onClick={startRestore}
               >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Restore to Active Pipeline
+                {isLoadingTarget ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                )}
+                {isLoadingTarget ? "Loading…" : "Restore to Active Pipeline"}
               </Button>
             )}
           </div>
