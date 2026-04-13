@@ -8,6 +8,7 @@ import {
   MapPin,
   Briefcase,
   Calendar,
+  Timer,
   SquarePen,
   Trash2,
   X,
@@ -744,6 +745,24 @@ export default function DashboardPage() {
                         <Calendar className="h-3.5 w-3.5" />
                         {new Date(job.updatedAt).toLocaleDateString()}
                       </span>
+                      {(() => {
+                        if (!job.deadline) return null;
+                        if (job.appliedAt && job.stage !== "Interested") return null;
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const deadline = new Date(job.deadline);
+                        const daysLeft = Math.ceil(
+                          (deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                        );
+                        if (daysLeft > 14) return null;
+                        return (
+                          <span className="flex items-center gap-1 font-medium text-red-600">
+                            <Timer className="h-3.5 w-3.5" />
+                            {deadline.toLocaleDateString()} —{" "}
+                            {daysLeft <= 0 ? "Overdue!" : "2 weeks left!"}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
