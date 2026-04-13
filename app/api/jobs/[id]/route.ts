@@ -157,11 +157,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     data.appliedAt = appliedAt ? new Date(appliedAt) : null;
   }
 
-  // Track stage change timestamp
+  // Track stage change timestamp + outcome
   if (stage !== undefined) {
     data.stage = stage;
     if (stage !== existing.stage) {
       data.stageChangedAt = new Date();
+
+      // Set outcomeAt when moving to a final stage, clear it when restoring
+      if (stage === "Archived" || stage === "Rejected") {
+        data.outcomeAt = new Date();
+      } else if (existing.stage === "Archived" || existing.stage === "Rejected") {
+        data.outcomeAt = null;
+      }
+
       await prisma.jobStageHistory.create({
         data: { jobId: id, fromStage: existing.stage, toStage: stage },
       });

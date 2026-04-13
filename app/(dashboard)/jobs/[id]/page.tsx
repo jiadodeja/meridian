@@ -5,6 +5,7 @@ import { FollowUpTracker } from "@/components/follow-up-tracker";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { ResumeGenerator } from "@/components/resume-generator";
 import { CoverLetterGenerator } from "@/components/cover-letter-generator";
+import { OutcomeControls } from "@/components/outcome-controls";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -49,6 +50,7 @@ interface Job {
   stageChangedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  outcomeAt: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +190,13 @@ export default function JobDetailPage() {
   function handleStageChange(updatedJob: { stage: string; [key: string]: unknown }) {
     setJob((prev) => (prev ? { ...prev, stage: updatedJob.stage } : prev));
     overviewForm.setValue("stage", updatedJob.stage as Stage);
+  }
+
+  function handleOutcomeChange(updated: { stage: string; outcomeAt: string | null }) {
+    setJob((prev) =>
+      prev ? { ...prev, stage: updated.stage, outcomeAt: updated.outcomeAt } : prev
+    );
+    overviewForm.setValue("stage", updated.stage as Stage);
   }
 
   // ---------------------------------------------------------------------------
@@ -538,6 +547,15 @@ export default function JobDetailPage() {
         <div className="flex flex-col gap-6">
           <InterviewTracker jobId={job.id} />
           <FollowUpTracker jobId={job.id} />
+
+          {/* Outcome Controls */}
+          <OutcomeControls
+            jobId={job.id}
+            currentStage={job.stage}
+            outcomeAt={job.outcomeAt}
+            onOutcomeChange={handleOutcomeChange}
+          />
+
           <ResumeGenerator
             jobId={job.id}
             jobTitle={job.title}
