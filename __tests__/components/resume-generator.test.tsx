@@ -68,8 +68,8 @@ describe("ResumeGenerator", () => {
   it("shows draft textarea, instructions input, and save button after successful generation", async () => {
     render(<ResumeGenerator {...DEFAULT_PROPS} />);
     await generateDraft();
-    expect(screen.getAllByRole("textbox")).toHaveLength(2); // draft textarea + instructions input
-    expect(screen.getByText(/save draft to document library/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toHaveLength(3); // draft textarea + instructions input + doc name input
+    expect(screen.getByText(/save to document library/i)).toBeInTheDocument();
   });
 
   it("shows Improve with AI button after generation", async () => {
@@ -220,8 +220,8 @@ describe("ResumeGenerator", () => {
     render(<ResumeGenerator {...DEFAULT_PROPS} />);
     fireEvent.click(screen.getByText("Generate Resume Draft"));
 
-    await waitFor(() => screen.getByText(/save draft/i));
-    fireEvent.click(screen.getByText(/save draft/i));
+    await waitFor(() => screen.getByText(/save to document library/i));
+    fireEvent.click(screen.getByText(/save to document library/i));
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
@@ -242,8 +242,8 @@ describe("ResumeGenerator", () => {
     render(<ResumeGenerator {...DEFAULT_PROPS} />);
     fireEvent.click(screen.getByText("Generate Resume Draft"));
 
-    await waitFor(() => screen.getByText(/save draft/i));
-    fireEvent.click(screen.getByText(/save draft/i));
+    await waitFor(() => screen.getByText(/save to document library/i));
+    fireEvent.click(screen.getByText(/save to document library/i));
 
     await waitFor(() => {
       const saveCall = mockFetch.mock.calls[1];
