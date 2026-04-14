@@ -320,7 +320,9 @@ export default function DashboardPage() {
 
     if (filter.search.trim()) {
       const q = filter.search.trim().toLowerCase();
-      result = result.filter((j) => j.title.toLowerCase().includes(q));
+      result = result.filter(
+        (j) => j.title.toLowerCase().includes(q) || j.company.toLowerCase().includes(q)
+      );
     }
 
     if (filter.stage !== "all") {

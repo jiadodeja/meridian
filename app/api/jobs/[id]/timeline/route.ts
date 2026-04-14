@@ -44,7 +44,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   // Verify ownership
-  const job = await prisma.job.findFirst({ where: { id: jobId, userId: user.id } });
+  const job = await prisma.job.findFirst({
+    where: { id: jobId, userId: user.id },
+    select: { id: true, appliedAt: true },
+  });
   if (!job) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
@@ -68,6 +71,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       date: s.changedAt.toISOString(),
       meta: s.fromStage ? `from ${s.fromStage}` : "Initial stage",
       stageName: s.toStage,
+    });
+  }
+
+  // Applied-at event — derived from jobs.applied_at when set
+  if (job.appliedAt) {
+    events.push({
+      id: `applied-${job.id}`,
+      kind: "stage",
+      label: "Applied",
+      description: null,
+      date: job.appliedAt.toISOString(),
+      meta: "Application submitted",
+      stageName: "Applied",
     });
   }
 

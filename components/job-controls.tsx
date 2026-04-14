@@ -69,7 +69,7 @@ export default function JobControls({
     <div className="bg-card flex flex-col gap-3 rounded-lg border p-4 shadow-sm">
       <Input
         className="h-8 text-sm"
-        placeholder="Search by job title…"
+        placeholder="Search by title or company…"
         value={filter.search}
         onChange={(e) => onFilterChange({ ...filter, search: e.target.value })}
       />
