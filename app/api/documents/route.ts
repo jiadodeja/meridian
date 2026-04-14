@@ -36,6 +36,7 @@ export async function GET() {
           id: true,
           label: true,
           status: true,
+          content: true,
           isAiGenerated: true,
           createdAt: true,
           jobDocumentLinks: {

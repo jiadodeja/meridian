@@ -80,7 +80,6 @@ const overviewSchema = z.object({
 });
 
 const notesSchema = z.object({
-  description: z.string().optional(),
   notes: z.string().optional(),
   recruiterNotes: z.string().optional(),
 });
@@ -106,6 +105,8 @@ export default function JobDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingOverview, setIsSavingOverview] = useState(false);
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [isSavingDescription, setIsSavingDescription] = useState(false);
+  const [jobDescription, setJobDescription] = useState("");
   const [hasProfile, setHasProfile] = useState(false);
   const [timelineRefreshKey, setTimelineRefreshKey] = useState(0);
 
@@ -129,8 +130,8 @@ export default function JobDetailPage() {
   const notesForm = useForm<NotesFormValues>({
     resolver: zodResolver(notesSchema),
     defaultValues: {
-      description: "",
       notes: "",
+      recruiterNotes: "",
     },
   });
 
@@ -149,6 +150,7 @@ export default function JobDetailPage() {
         const data = await res.json();
         const j: Job = data.job;
         setJob(j);
+        setJobDescription(j.description ?? "");
 
         const [profileRes, expRes] = await Promise.all([
           fetch("/api/profile"),
@@ -177,7 +179,6 @@ export default function JobDetailPage() {
         });
 
         notesForm.reset({
-          description: j.description ?? "",
           notes: j.notes ?? "",
           recruiterNotes: j.recruiterNotes ?? "",
         });
@@ -257,6 +258,31 @@ export default function JobDetailPage() {
   }
 
   // ---------------------------------------------------------------------------
+  // Save description (standalone — lives on Overview tab)
+  // ---------------------------------------------------------------------------
+  async function saveDescription() {
+    setIsSavingDescription(true);
+    try {
+      const res = await fetch(`/api/jobs/${params.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: jobDescription || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Failed to save description.");
+        return;
+      }
+      setJob(data.job);
+      toast.success("Description saved.");
+    } catch {
+      toast.error("Unable to reach the server.");
+    } finally {
+      setIsSavingDescription(false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Save notes
   // ---------------------------------------------------------------------------
   async function onSaveNotes(values: NotesFormValues) {
@@ -266,7 +292,6 @@ export default function JobDetailPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          description: values.description || null,
           notes: values.notes || null,
           recruiterNotes: values.recruiterNotes || null,
         }),
@@ -593,6 +618,38 @@ export default function JobDetailPage() {
             </div>
             {/* <div className="lg:col-span-2"> */}
             <div className="space-y-6 lg:col-span-2">
+              {/* Job Description */}
+              <Card className="shadow-sm">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base">Job Description</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <textarea
+                    className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
+                    placeholder="Paste the job description here…"
+                    value={jobDescription}
+                    onChange={(e) => setJobDescription(e.target.value)}
+                  />
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Used by the AI to tailor your resume and cover letter.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-3"
+                    disabled={isSavingDescription}
+                    onClick={saveDescription}
+                  >
+                    {isSavingDescription ? (
+                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-3.5 w-3.5" />
+                    )}
+                    {isSavingDescription ? "Saving…" : "Save Description"}
+                  </Button>
+                </CardContent>
+              </Card>
+
               <JobOutcomeSection
                 jobId={job.id}
                 currentStage={job.stage}
@@ -620,20 +677,7 @@ export default function JobDetailPage() {
         {/* Tab 3 — Documents                                                  */}
         {/* ----------------------------------------------------------------- */}
         <TabsContent value="documents">
-          <div className="flex max-w-2xl flex-col gap-6">
-            <ResumeGenerator
-              jobId={job.id}
-              jobTitle={job.title}
-              jobCompany={job.company}
-              hasProfile={hasProfile}
-            />
-            <CoverLetterGenerator
-              jobId={job.id}
-              jobTitle={job.title}
-              jobCompany={job.company}
-              hasProfile={hasProfile}
-            />
-          </div>
+          <DocumentsTab job={job} hasProfile={hasProfile} />
         </TabsContent>
 
         {/* ----------------------------------------------------------------- */}
@@ -648,25 +692,6 @@ export default function JobDetailPage() {
               <CardContent>
                 <Form {...notesForm}>
                   <div className="space-y-4">
-                    {/* Description */}
-                    <FormField
-                      control={notesForm.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Job Description</FormLabel>
-                          <FormControl>
-                            <textarea
-                              className="border-input bg-background min-h-[160px] w-full rounded-md border px-3 py-2 text-sm"
-                              placeholder="Paste the job description here…"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
                     {/* Notes */}
                     <FormField
                       control={notesForm.control}
@@ -725,6 +750,137 @@ export default function JobDetailPage() {
           </div>
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// DocumentsTab — two-column layout: generators on left, saved docs on right
+// ---------------------------------------------------------------------------
+interface SavedDoc {
+  documentId: string;
+  name: string;
+  type: string;
+  versionId: string;
+  content: string | null;
+  isAiGenerated: boolean;
+  createdAt: string;
+}
+
+function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
+  const [savedDocs, setSavedDocs] = useState<SavedDoc[]>([]);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(true);
+  const [resumeDraft, setResumeDraft] = useState<{ name: string; content: string } | null>(null);
+  const [coverLetterDraft, setCoverLetterDraft] = useState<{
+    name: string;
+    content: string;
+  } | null>(null);
+
+  const hasDescription = !!job.description;
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const res = await fetch(`/api/jobs/${job.id}/documents`);
+        if (res.ok) {
+          const data = await res.json();
+          setSavedDocs(data.documents);
+        }
+      } catch {
+        // non-fatal
+      } finally {
+        setIsLoadingDocs(false);
+      }
+    }
+    load();
+  }, [job.id]);
+
+  function handleDocClick(doc: SavedDoc) {
+    if (!doc.content) return;
+    const payload = { name: doc.name, content: doc.content };
+    if (doc.type === "resume") {
+      setResumeDraft(payload);
+    } else {
+      setCoverLetterDraft(payload);
+    }
+    // Scroll to top of tab
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      {/* Left — generators */}
+      <div className="flex flex-col gap-6">
+        <ResumeGenerator
+          jobId={job.id}
+          jobTitle={job.title}
+          jobCompany={job.company}
+          hasProfile={hasProfile}
+          hasDescription={hasDescription}
+          savedDraft={resumeDraft}
+        />
+        <CoverLetterGenerator
+          jobId={job.id}
+          jobTitle={job.title}
+          jobCompany={job.company}
+          hasProfile={hasProfile}
+          hasDescription={hasDescription}
+          savedDraft={coverLetterDraft}
+        />
+      </div>
+
+      {/* Right — saved documents for this job */}
+      <div>
+        <Card className="shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Saved Documents</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoadingDocs ? (
+              <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading…
+              </div>
+            ) : savedDocs.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No documents saved for this job yet. Generate and save a resume or cover letter to
+                see it here.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {savedDocs.map((doc) => (
+                  <button
+                    key={doc.versionId}
+                    onClick={() => handleDocClick(doc)}
+                    disabled={!doc.content}
+                    className="bg-muted/50 hover:bg-muted w-full rounded-md border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{doc.name}</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className="bg-background rounded px-1.5 py-0.5 text-xs font-medium capitalize">
+                            {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
+                          </span>
+                          {doc.isAiGenerated && (
+                            <span className="text-muted-foreground text-xs">AI</span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-muted-foreground shrink-0 text-xs">
+                        {new Date(doc.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground mt-1.5 text-xs">
+                      Click to load into editor →
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

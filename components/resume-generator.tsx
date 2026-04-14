@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Save, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -14,18 +16,50 @@ interface ResumeGeneratorProps {
   jobTitle: string;
   jobCompany: string;
   hasProfile: boolean;
+  hasDescription?: boolean;
+  /** When set, pre-loads this content into the draft (e.g. clicking a saved doc) */
+  savedDraft?: { name: string; content: string } | null;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+function defaultName(jobTitle: string, jobCompany: string): string {
+  const date = new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `Resume — ${jobTitle} at ${jobCompany} (${date})`;
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
-export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: ResumeGeneratorProps) {
+export function ResumeGenerator({
+  jobId,
+  jobTitle,
+  jobCompany,
+  hasProfile,
+  hasDescription,
+  savedDraft,
+}: ResumeGeneratorProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isRewriting, setIsRewriting] = useState(false);
   const [draft, setDraft] = useState<string>("");
+  const [docName, setDocName] = useState<string>("");
   const [instructions, setInstructions] = useState<string>("");
   const [rewrittenDraft, setRewrittenDraft] = useState<string>("");
+
+  // When parent passes a saved doc to load, populate the draft
+  useEffect(() => {
+    if (savedDraft) {
+      setDraft(savedDraft.content);
+      setDocName(savedDraft.name);
+      setRewrittenDraft("");
+    }
+  }, [savedDraft]);
 
   // -------------------------------------------------------------------------
   // Generate
@@ -34,6 +68,7 @@ export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: Res
     setIsGenerating(true);
     setDraft("");
     setRewrittenDraft("");
+    setDocName(defaultName(jobTitle, jobCompany));
     try {
       const res = await fetch(`/api/jobs/${jobId}/ai/resume`, { method: "POST" });
       const data = await res.json();
@@ -77,13 +112,14 @@ export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: Res
   // Save
   // -------------------------------------------------------------------------
   async function handleSave() {
+    const nameToSave = docName.trim() || defaultName(jobTitle, jobCompany);
     setIsSaving(true);
     try {
       const res = await fetch(`/api/jobs/${jobId}/documents`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: `Resume — ${jobTitle} at ${jobCompany}`,
+          name: nameToSave,
           type: "resume",
           content: draft,
         }),
@@ -118,6 +154,13 @@ export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: Res
           </p>
         )}
 
+        {/* No description warning */}
+        {hasProfile && !hasDescription && (
+          <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-yellow-700">
+            No job description found — add one on the Overview tab for a more tailored result.
+          </p>
+        )}
+
         {/* Generate button */}
         <Button onClick={handleGenerate} disabled={isGenerating || !hasProfile} className="w-full">
           {isGenerating ? (
@@ -132,7 +175,7 @@ export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: Res
               : "Generate Resume Draft"}
         </Button>
 
-        {/* Draft area — only shown after a successful generation */}
+        {/* Draft area — shown after generation or when a saved doc is loaded */}
         {draft && (
           <>
             {rewrittenDraft ? (
@@ -208,20 +251,29 @@ export function ResumeGenerator({ jobId, jobTitle, jobCompany, hasProfile }: Res
                   </Button>
                 </div>
 
-                {/* Save button */}
-                <Button
-                  variant="outline"
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  className="w-full"
-                >
-                  {isSaving ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="mr-2 h-4 w-4" />
-                  )}
-                  {isSaving ? "Saving…" : "Save Draft to Document Library"}
-                </Button>
+                {/* Name + Save */}
+                <div className="space-y-2">
+                  <Label htmlFor="resumeDocName">Document name</Label>
+                  <Input
+                    id="resumeDocName"
+                    value={docName}
+                    onChange={(e) => setDocName(e.target.value)}
+                    placeholder={defaultName(jobTitle, jobCompany)}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="w-full"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
+                    {isSaving ? "Saving…" : "Save to Document Library"}
+                  </Button>
+                </div>
               </>
             )}
           </>
