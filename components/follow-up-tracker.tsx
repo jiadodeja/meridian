@@ -216,7 +216,25 @@ export function FollowUpTracker({ jobId }: FollowUpTrackerProps) {
     <Card className="shadow-sm">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base">Follow-Ups & Reminders</CardTitle>
+          <div>
+            <CardTitle className="text-base">Follow-Ups & Reminders</CardTitle>
+            {followUps.length > 0 && (
+              <p className="text-muted-foreground mt-1 text-xs">
+                {followUps.filter((f) => f.completedAt).length} of {followUps.length} completed
+                {followUps.filter((f) => !f.completedAt && new Date(f.dueDate) < new Date())
+                  .length > 0 && (
+                  <span className="ml-1 font-medium text-red-600">
+                    ·{" "}
+                    {
+                      followUps.filter((f) => !f.completedAt && new Date(f.dueDate) < new Date())
+                        .length
+                    }{" "}
+                    overdue
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
           {!showForm && (
             <Button
               variant="outline"

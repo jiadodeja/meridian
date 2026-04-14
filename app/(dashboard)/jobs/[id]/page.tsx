@@ -5,7 +5,7 @@ import { FollowUpTracker } from "@/components/follow-up-tracker";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { ResumeGenerator } from "@/components/resume-generator";
 import { CoverLetterGenerator } from "@/components/cover-letter-generator";
-import { OutcomeControls } from "@/components/outcome-controls";
+import { JobOutcomeSection } from "@/components/job-outcome-section";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -52,6 +52,8 @@ interface Job {
   createdAt: string;
   updatedAt: string;
   outcomeAt: string | null;
+  outcome: string | null;
+  outcomeNotes: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,9 +197,22 @@ export default function JobDetailPage() {
     setTimeout(() => setTimelineRefreshKey((k) => k + 1), 300);
   }
 
-  function handleOutcomeChange(updated: { stage: string; outcomeAt: string | null }) {
+  function handleOutcomeChange(updated: {
+    stage: string;
+    outcome: string | null;
+    outcomeNotes: string | null;
+    outcomeAt: string | null;
+  }) {
     setJob((prev) =>
-      prev ? { ...prev, stage: updated.stage, outcomeAt: updated.outcomeAt } : prev
+      prev
+        ? {
+            ...prev,
+            stage: updated.stage,
+            outcome: updated.outcome,
+            outcomeNotes: updated.outcomeNotes,
+            outcomeAt: updated.outcomeAt,
+          }
+        : prev
     );
     overviewForm.setValue("stage", updated.stage as Stage);
     setTimeout(() => setTimelineRefreshKey((k) => k + 1), 300);
@@ -578,10 +593,12 @@ export default function JobDetailPage() {
             </div>
             {/* <div className="lg:col-span-2"> */}
             <div className="space-y-6 lg:col-span-2">
-              <OutcomeControls
+              <JobOutcomeSection
                 jobId={job.id}
                 currentStage={job.stage}
-                outcomeAt={job.outcomeAt}
+                currentOutcome={job.outcome}
+                currentOutcomeNotes={job.outcomeNotes}
+                currentOutcomeAt={job.outcomeAt}
                 onOutcomeChange={handleOutcomeChange}
               />
               <ActivityTimeline jobId={job.id} refreshKey={timelineRefreshKey} />
