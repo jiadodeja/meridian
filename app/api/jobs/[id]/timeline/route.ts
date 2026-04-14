@@ -63,10 +63,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     events.push({
       id: `stage-${s.id}`,
       kind: "stage",
-      label: "Stage",
+      label: s.toStage,
       description: null,
       date: s.changedAt.toISOString(),
-      meta: s.fromStage ? `from ${s.fromStage}` : "initial stage",
+      meta: s.fromStage ? `from ${s.fromStage}` : "Initial stage",
       stageName: s.toStage,
     });
   }

@@ -27,6 +27,8 @@ import type { TimelineEvent, TimelineEventKind } from "@/app/api/jobs/[id]/timel
 // ---------------------------------------------------------------------------
 interface ActivityTimelineProps {
   jobId: string;
+  /** Increment this value from the parent to force a timeline refresh. */
+  refreshKey?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +137,7 @@ function formatDate(iso: string): string {
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
-export function ActivityTimeline({ jobId }: ActivityTimelineProps) {
+export function ActivityTimeline({ jobId, refreshKey = 0 }: ActivityTimelineProps) {
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
@@ -161,7 +163,7 @@ export function ActivityTimeline({ jobId }: ActivityTimelineProps) {
   useEffect(() => {
     loadTimeline();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobId]);
+  }, [jobId, refreshKey]);
 
   return (
     <Card className="shadow-sm">

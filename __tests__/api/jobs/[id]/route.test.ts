@@ -255,4 +255,106 @@ describe("PATCH /api/jobs/[id]", () => {
       })
     );
   });
+
+  it("sets outcomeAt when moving to Archived", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Interview" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Archived", outcomeAt: new Date() });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Archived" }), makeParams());
+    expect(mockJobUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          stage: "Archived",
+          outcomeAt: expect.any(Date),
+        }),
+      })
+    );
+  });
+
+  it("sets outcomeAt when moving to Rejected", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Interview" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Rejected", outcomeAt: new Date() });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Rejected" }), makeParams());
+    expect(mockJobUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          stage: "Rejected",
+          outcomeAt: expect.any(Date),
+        }),
+      })
+    );
+  });
+
+  it("clears outcomeAt when restoring from Archived", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Archived" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Applied", outcomeAt: null });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Applied" }), makeParams());
+    expect(mockJobUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ outcomeAt: null }),
+      })
+    );
+  });
+
+  it("clears outcomeAt when restoring from Rejected", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Rejected" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Interested", outcomeAt: null });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Interested" }), makeParams());
+    expect(mockJobUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ outcomeAt: null }),
+      })
+    );
+  });
+
+  it("does NOT touch outcomeAt when moving between active stages", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Applied" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Interview" });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Interview" }), makeParams());
+    const callData = mockJobUpdate.mock.calls[0][0].data;
+    expect(callData).not.toHaveProperty("outcomeAt");
+  });
+
+  it("writes a stage history row when archiving", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Offer" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Archived" });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Archived" }), makeParams());
+    expect(mockStageHistoryCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          jobId: JOB_ID,
+          fromStage: "Offer",
+          toStage: "Archived",
+        }),
+      })
+    );
+  });
+
+  it("writes a stage history row when restoring from Archived", async () => {
+    auth();
+    mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Archived" });
+    mockJobUpdate.mockResolvedValue({ ...baseJob, stage: "Applied" });
+    mockStageHistoryCreate.mockResolvedValue({});
+    await PATCH(makeRequest("PATCH", { stage: "Applied" }), makeParams());
+    expect(mockStageHistoryCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          jobId: JOB_ID,
+          fromStage: "Archived",
+          toStage: "Applied",
+        }),
+      })
+    );
+  });
 });

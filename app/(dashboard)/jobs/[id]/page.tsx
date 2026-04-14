@@ -105,6 +105,7 @@ export default function JobDetailPage() {
   const [isSavingOverview, setIsSavingOverview] = useState(false);
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
+  const [timelineRefreshKey, setTimelineRefreshKey] = useState(0);
 
   const overviewForm = useForm<OverviewFormValues>({
     resolver: zodResolver(overviewSchema),
@@ -191,6 +192,7 @@ export default function JobDetailPage() {
   function handleStageChange(updatedJob: { stage: string; [key: string]: unknown }) {
     setJob((prev) => (prev ? { ...prev, stage: updatedJob.stage } : prev));
     overviewForm.setValue("stage", updatedJob.stage as Stage);
+    setTimeout(() => setTimelineRefreshKey((k) => k + 1), 300);
   }
 
   function handleOutcomeChange(updated: { stage: string; outcomeAt: string | null }) {
@@ -198,6 +200,7 @@ export default function JobDetailPage() {
       prev ? { ...prev, stage: updated.stage, outcomeAt: updated.outcomeAt } : prev
     );
     overviewForm.setValue("stage", updated.stage as Stage);
+    setTimeout(() => setTimelineRefreshKey((k) => k + 1), 300);
   }
 
   // ---------------------------------------------------------------------------
@@ -230,6 +233,7 @@ export default function JobDetailPage() {
       }
       setJob(data.job);
       toast.success("Overview saved.");
+      setTimeout(() => setTimelineRefreshKey((k) => k + 1), 300);
     } catch {
       toast.error("Unable to reach the server.");
     } finally {
@@ -580,7 +584,7 @@ export default function JobDetailPage() {
                 outcomeAt={job.outcomeAt}
                 onOutcomeChange={handleOutcomeChange}
               />
-              <ActivityTimeline jobId={job.id} />
+              <ActivityTimeline jobId={job.id} refreshKey={timelineRefreshKey} />
             </div>
           </div>
         </TabsContent>

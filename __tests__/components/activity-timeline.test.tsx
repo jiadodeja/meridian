@@ -65,11 +65,11 @@ describe("ActivityTimeline", () => {
 
   it("renders a stage event with the stage name as badge", async () => {
     mockApiSuccess([
-      makeEvent({ kind: "stage", stageName: "Applied", label: "Stage", meta: "from Interested" }),
+      makeEvent({ kind: "stage", stageName: "Applied", label: "Applied", meta: "from Interested" }),
     ]);
     render(<ActivityTimeline jobId="job-1" />);
     await waitFor(() => {
-      expect(screen.getByText("Applied")).toBeInTheDocument();
+      expect(screen.getAllByText("Applied")).toHaveLength(2);
     });
   });
 
@@ -165,10 +165,10 @@ describe("ActivityTimeline", () => {
     const stages = ["Interested", "Applied", "Interview", "Offer", "Rejected", "Archived"];
     for (const stage of stages) {
       jest.clearAllMocks();
-      mockApiSuccess([makeEvent({ stageName: stage, id: `evt-${stage}` })]);
+      mockApiSuccess([makeEvent({ stageName: stage, label: stage, id: `evt-${stage}` })]);
       const { unmount } = render(<ActivityTimeline jobId="job-1" />);
       await waitFor(() => {
-        expect(screen.getByText(stage)).toBeInTheDocument();
+        expect(screen.getAllByText(stage)).toHaveLength(2);
       });
       unmount();
     }

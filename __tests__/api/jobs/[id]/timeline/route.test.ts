@@ -110,7 +110,7 @@ describe("GET /api/jobs/[id]/timeline", () => {
 
     expect(event.kind).toBe("stage");
     expect(event.stageName).toBe("Interested");
-    expect(event.meta).toBe("initial stage");
+    expect(event.meta).toBe("Initial stage");
     expect(event.id).toBe("stage-sh-1");
   });
 
