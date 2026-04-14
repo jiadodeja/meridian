@@ -24,6 +24,9 @@ const updateJobSchema = z.object({
     .optional(),
   isRemote: z.boolean().optional(),
   experienceLevel: z.enum(["Entry", "Mid", "Senior", "Lead"]).nullable().optional(),
+  outcome: z.enum(["Accepted", "Rejected", "No Response", "Archived"]).nullable().optional(),
+  outcomeNotes: z.string().nullable().optional(),
+  outcomeAt: z.string().nullable().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -47,6 +50,8 @@ const jobDetailSelect = {
   experienceLevel: true,
   stageChangedAt: true,
   outcomeAt: true,
+  outcome: true,
+  outcomeNotes: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -146,18 +151,54 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  const { deadline, appliedAt, stage, ...rest } = parsed.data;
+  const { deadline, appliedAt, stage, outcome, outcomeAt: outcomeAtStr, ...rest } = parsed.data;
 
   const data: Record<string, unknown> = { ...rest };
 
   // Convert date strings to Date objects
-  if (deadline !== undefined) {
-    data.deadline = deadline ? new Date(deadline) : null;
-  }
-  if (appliedAt !== undefined) {
-    data.appliedAt = appliedAt ? new Date(appliedAt) : null;
+  // Outcome-driven pipeline stage automation
+  // Maps: Accepted→Offer, Rejected→Rejected, No Response→Archived, Archived→Archived
+  const outcomeToStage: Record<string, string> = {
+    Accepted: "Offer",
+    Rejected: "Rejected",
+    "No Response": "Archived",
+    Archived: "Archived",
+  };
+
+  if (outcome !== undefined) {
+    data.outcome = outcome;
+
+    // Auto-set outcomeAt if an outcome is being set (and no custom date provided)
+    if (outcome && outcomeAtStr === undefined) {
+      data.outcomeAt = new Date();
+    }
+
+    // Auto-update stage based on outcome
+    if (outcome && outcomeToStage[outcome]) {
+      const newStage = outcomeToStage[outcome];
+      if (newStage !== existing.stage) {
+        data.stage = newStage;
+        data.stageChangedAt = new Date();
+        data.outcomeAt = outcomeAtStr ? new Date(outcomeAtStr) : new Date();
+
+        await prisma.jobStageHistory.create({
+          data: { jobId: id, fromStage: existing.stage, toStage: newStage },
+        });
+      }
+    }
+
+    // If outcome is cleared (null), clear the outcome timestamp too
+    if (outcome === null) {
+      data.outcomeAt = null;
+    }
   }
 
+  // Handle custom outcomeAt date (when user picks a specific date)
+  if (outcomeAtStr !== undefined && outcome === undefined) {
+    data.outcomeAt = outcomeAtStr ? new Date(outcomeAtStr) : null;
+  }
+
+  /*
   // Track stage change timestamp + outcome
   if (stage !== undefined) {
     data.stage = stage;
@@ -169,6 +210,36 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         data.outcomeAt = new Date();
       } else if (existing.stage === "Archived" || existing.stage === "Rejected") {
         data.outcomeAt = null;
+      }
+
+      await prisma.jobStageHistory.create({
+        data: { jobId: id, fromStage: existing.stage, toStage: stage },
+      });
+    }
+  }
+*/
+  // Convert date strings to Date objects (deadline + appliedAt)
+  if (deadline !== undefined) {
+    data.deadline = deadline ? new Date(deadline) : null;
+  }
+  if (appliedAt !== undefined) {
+    data.appliedAt = appliedAt ? new Date(appliedAt) : null;
+  }
+
+  // Track manual stage changes (e.g. StageSelector, Restore)
+  // This only runs when "stage" is sent directly (NOT via outcome logic above)
+  if (stage !== undefined && data.stage === undefined) {
+    data.stage = stage;
+    if (stage !== existing.stage) {
+      data.stageChangedAt = new Date();
+
+      if (stage === "Archived" || stage === "Rejected") {
+        data.outcomeAt = new Date();
+      } else if (existing.stage === "Archived" || existing.stage === "Rejected") {
+        // Restoring — clear outcome data so user can set a new one
+        data.outcomeAt = null;
+        data.outcome = null;
+        data.outcomeNotes = null;
       }
 
       await prisma.jobStageHistory.create({
