@@ -296,11 +296,17 @@ export default function JobDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{job.title}</h1>
-            <StageSelector
-              jobId={job.id}
-              currentStage={job.stage}
-              onStageChange={handleStageChange}
-            />
+            {job.stage !== "Archived" && job.stage !== "Rejected" ? (
+              <StageSelector
+                jobId={job.id}
+                currentStage={job.stage}
+                onStageChange={handleStageChange}
+              />
+            ) : (
+              <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                {job.stage}
+              </span>
+            )}
           </div>
           <p className="text-muted-foreground text-sm">{job.company}</p>
         </div>
@@ -548,7 +554,6 @@ export default function JobDetailPage() {
                           )}
                         />
                       </div>
-
                       <Button
                         type="button"
                         className="w-full"
@@ -567,7 +572,8 @@ export default function JobDetailPage() {
                 </CardContent>
               </Card>
             </div>
-            <div className="lg:col-span-2">
+            {/* <div className="lg:col-span-2"> */}
+            <div className="space-y-6 lg:col-span-2">
               <OutcomeControls
                 jobId={job.id}
                 currentStage={job.stage}

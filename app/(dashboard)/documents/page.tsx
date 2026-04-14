@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,13 +55,19 @@ function formatDate(iso: string) {
 // Page
 // ---------------------------------------------------------------------------
 export default function DocumentsPage() {
+  const router = useRouter();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
 
-  useEffect(() => {
+  /* useEffect(() => {
     async function loadDocuments() {
       try {
         const res = await fetch("/api/documents");
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) {
           toast.error("Failed to load documents.");
           return;
@@ -73,6 +81,32 @@ export default function DocumentsPage() {
       }
     }
     loadDocuments();
+  }, []); */
+  async function loadDocuments() {
+    setIsLoading(true);
+    setIsError(false);
+    try {
+      const res = await fetch("/api/documents");
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (!res.ok) {
+        setIsError(true);
+        return;
+      }
+      const data = await res.json();
+      setDocuments(data.documents);
+    } catch {
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDocuments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -88,6 +122,14 @@ export default function DocumentsPage() {
         <div className="flex items-center gap-2 py-8 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span className="text-muted-foreground">Loading documents…</span>
+        </div>
+      ) : isError ? (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-medium text-red-800">Failed to load documents.</p>
+          <p className="mt-1 text-xs text-red-600">Please check your connection and try again.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={loadDocuments}>
+            Retry
+          </Button>
         </div>
       ) : documents.length === 0 ? (
         <div className="bg-card ring-foreground/10 rounded-xl p-6 ring-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -34,6 +35,7 @@ type SettingsFormValues = z.infer<typeof settingsSchema>;
 // Page
 // ---------------------------------------------------------------------------
 export default function SettingsPage(): React.JSX.Element {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userEmail, setUserEmail] = useState("");
@@ -48,6 +50,10 @@ export default function SettingsPage(): React.JSX.Element {
     async function loadProfile() {
       try {
         const res = await fetch("/api/profile");
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         // Store user email (read-only display)

@@ -37,15 +37,26 @@ interface Education {
 
 type FormMode = null | "new" | Education;
 
-const educationSchema = z.object({
-  institution: z.string().min(1, "Institution is required").max(200),
-  degree: z.string().max(200).optional(),
-  field: z.string().max(200).optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  gpa: z.string().max(10).optional(),
-  honors: z.string().max(200).optional(),
-});
+const educationSchema = z
+  .object({
+    institution: z.string().min(1, "Institution is required").max(200),
+    degree: z.string().max(200).optional(),
+    field: z.string().max(200).optional(),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    gpa: z.string().max(10).optional(),
+    honors: z.string().max(200).optional(),
+  })
+  .refine(
+    (data) => {
+      if (!data.startDate || !data.endDate) return true;
+      return new Date(data.startDate) <= new Date(data.endDate);
+    },
+    {
+      message: "End date must be after start date",
+      path: ["endDate"],
+    }
+  );
 
 type EducationFormValues = z.infer<typeof educationSchema>;
 

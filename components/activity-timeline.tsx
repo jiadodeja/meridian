@@ -138,24 +138,29 @@ function formatDate(iso: string): string {
 export function ActivityTimeline({ jobId }: ActivityTimelineProps) {
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+
+  async function loadTimeline() {
+    setIsLoading(true);
+    setIsError(false);
+    try {
+      const res = await fetch(`/api/jobs/${jobId}/timeline`);
+      if (res.ok) {
+        const data = await res.json();
+        setEvents(data.events);
+      } else {
+        setIsError(true);
+      }
+    } catch {
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch(`/api/jobs/${jobId}/timeline`);
-        if (res.ok) {
-          const data = await res.json();
-          setEvents(data.events);
-        } else {
-          toast.error("Failed to load timeline.");
-        }
-      } catch {
-        toast.error("Failed to load timeline.");
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    load();
+    loadTimeline();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
 
   return (
@@ -168,6 +173,16 @@ export function ActivityTimeline({ jobId }: ActivityTimelineProps) {
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading timeline…
+          </div>
+        ) : isError ? (
+          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+            <p className="text-sm text-red-800">Failed to load timeline.</p>
+            <button
+              className="mt-2 text-xs font-medium text-red-700 underline hover:text-red-900"
+              onClick={loadTimeline}
+            >
+              Retry
+            </button>
           </div>
         ) : events.length === 0 ? (
           <p className="text-muted-foreground text-sm">No activity recorded yet.</p>

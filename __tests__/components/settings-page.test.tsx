@@ -16,6 +16,11 @@ import SettingsPage from "@/app/(dashboard)/settings/page";
 // Mocks
 // ---------------------------------------------------------------------------
 
+// next/navigation — useRouter is called unconditionally in the component
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(() => ({ push: jest.fn() })),
+}));
+
 // sonner toast — prevent "not implemented" noise and allow assertions
 jest.mock("sonner", () => ({
   toast: {

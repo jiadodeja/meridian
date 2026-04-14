@@ -94,6 +94,7 @@ export async function POST(request: NextRequest) {
         priority: parsed.data.priority ?? false,
         deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null,
         stageChangedAt: new Date(),
+        outcomeAt: initialStage === "Archived" || initialStage === "Rejected" ? new Date() : null,
       },
       select: {
         id: true,
@@ -162,10 +163,19 @@ export async function PATCH(request: NextRequest) {
   const data: Record<string, unknown> = { ...updates };
   if (updates.stage && updates.stage !== existing.stage) {
     data.stageChangedAt = new Date();
+
+    // Set outcomeAt when moving to a final stage, clear it when restoring
+    if (updates.stage === "Archived" || updates.stage === "Rejected") {
+      data.outcomeAt = new Date();
+    } else if (existing.stage === "Archived" || existing.stage === "Rejected") {
+      data.outcomeAt = null;
+    }
+
     await prisma.jobStageHistory.create({
       data: { jobId: id, fromStage: existing.stage, toStage: updates.stage },
     });
   }
+
   if (updates.deadline) {
     data.deadline = new Date(updates.deadline);
   }

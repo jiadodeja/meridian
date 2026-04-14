@@ -38,17 +38,29 @@ interface Experience {
 
 type FormMode = null | "new" | Experience;
 
-const experienceSchema = z.object({
-  type: z.enum(["employment", "project"]),
-  title: z.string().min(1, "Title is required").max(200),
-  organization: z.string().max(200).optional(),
-  location: z.string().max(200).optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  current: z.boolean(),
-  description: z.string().max(2000).optional(),
-  bullets: z.array(z.object({ value: z.string().max(500) })),
-});
+const experienceSchema = z
+  .object({
+    type: z.enum(["employment", "project"]),
+    title: z.string().min(1, "Title is required").max(200),
+    organization: z.string().max(200).optional(),
+    location: z.string().max(200).optional(),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    current: z.boolean(),
+    description: z.string().max(2000).optional(),
+    bullets: z.array(z.object({ value: z.string().max(500) })),
+  })
+  .refine(
+    (data) => {
+      // Skip check if either date is missing or if "Currently here" is checked
+      if (!data.startDate || !data.endDate || data.current) return true;
+      return new Date(data.startDate) <= new Date(data.endDate);
+    },
+    {
+      message: "End date must be after start date",
+      path: ["endDate"], // This tells Zod to show the error on the endDate field
+    }
+  );
 
 type ExperienceFormValues = z.infer<typeof experienceSchema>;
 

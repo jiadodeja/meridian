@@ -160,6 +160,10 @@ export default function DashboardPage() {
     async function loadJobs() {
       try {
         const res = await fetch("/api/jobs");
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         setJobs(data.jobs ?? []);
@@ -270,6 +274,10 @@ export default function DashboardPage() {
 
   // --- Save edited job via PATCH /api/jobs ---
   async function saveEdit(jobId: string) {
+    if (!editValues.title.trim() || !editValues.company.trim()) {
+      toast.error("Title and company are required.");
+      return;
+    }
     setIsEditing(true);
     try {
       const res = await fetch("/api/jobs", {

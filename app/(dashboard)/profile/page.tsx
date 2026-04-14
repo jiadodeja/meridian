@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -60,6 +61,7 @@ function getCompletionCount(values: ProfileFormValues): number {
 // Page
 // ---------------------------------------------------------------------------
 export default function ProfilePage() {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userEmail, setUserEmail] = useState("");
@@ -86,6 +88,10 @@ export default function ProfilePage() {
     async function loadProfile() {
       try {
         const res = await fetch("/api/profile");
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         if (data.email) setUserEmail(data.email);

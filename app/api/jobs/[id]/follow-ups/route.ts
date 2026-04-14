@@ -81,6 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+  const { id: followUpId } = body as { id: string };
 
   const parsed = createFollowUpSchema.safeParse(body);
   if (!parsed.success) {
