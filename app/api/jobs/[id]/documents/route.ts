@@ -3,6 +3,66 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 
 // ---------------------------------------------------------------------------
+// GET /api/jobs/[id]/documents
+// Returns all document versions linked to this job, with content included.
+// ---------------------------------------------------------------------------
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: jobId } = await params;
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const job = await prisma.job.findFirst({
+    where: { id: jobId, userId: user.id },
+    select: { id: true },
+  });
+
+  if (!job) {
+    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
+
+  const links = await prisma.jobDocumentLink.findMany({
+    where: { jobId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      documentVersion: {
+        select: {
+          id: true,
+          label: true,
+          status: true,
+          content: true,
+          isAiGenerated: true,
+          createdAt: true,
+          document: {
+            select: { id: true, name: true, type: true },
+          },
+        },
+      },
+    },
+  });
+
+  const documents = links.map((link) => ({
+    documentId: link.documentVersion.document.id,
+    name: link.documentVersion.document.name,
+    type: link.documentVersion.document.type,
+    versionId: link.documentVersion.id,
+    label: link.documentVersion.label,
+    status: link.documentVersion.status,
+    content: link.documentVersion.content,
+    isAiGenerated: link.documentVersion.isAiGenerated,
+    createdAt: link.documentVersion.createdAt,
+  }));
+
+  return NextResponse.json({ documents });
+}
+
+// ---------------------------------------------------------------------------
 // POST /api/jobs/[id]/documents
 // Save a draft as a Document record linked to this job.
 // Body: { name: string, type: string, content: string }

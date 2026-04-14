@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { FileText, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -20,6 +20,7 @@ interface DocumentVersion {
   id: string;
   label: string;
   status: string;
+  content: string | null;
   isAiGenerated: boolean;
   createdAt: string;
   jobDocumentLinks: { job: LinkedJob }[];
@@ -59,29 +60,8 @@ export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  /* useEffect(() => {
-    async function loadDocuments() {
-      try {
-        const res = await fetch("/api/documents");
-        if (res.status === 401) {
-          router.push("/login");
-          return;
-        }
-        if (!res.ok) {
-          toast.error("Failed to load documents.");
-          return;
-        }
-        const data = await res.json();
-        setDocuments(data.documents);
-      } catch {
-        toast.error("Unable to reach the server.");
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadDocuments();
-  }, []); */
   async function loadDocuments() {
     setIsLoading(true);
     setIsError(false);
@@ -142,39 +122,76 @@ export default function DocumentsPage() {
           {documents.map((doc) => {
             const latestVersion = doc.versions[0];
             const linkedJob = latestVersion?.jobDocumentLinks[0]?.job;
+            const isExpanded = expandedId === doc.id;
 
             return (
               <Card key={doc.id} className="shadow-sm">
-                <CardContent className="flex items-start justify-between gap-4 py-4">
-                  <div className="flex items-start gap-3">
-                    <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-                    <div className="flex flex-col gap-1">
-                      <span className="text-sm font-medium">{doc.name}</span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium">
-                          {TYPE_LABELS[doc.type] ?? doc.type}
-                        </span>
-                        {latestVersion?.isAiGenerated && (
-                          <span className="border-border rounded border px-2 py-0.5 text-xs">
-                            AI Generated
+                <CardContent className="py-4">
+                  {/* ---- Header row ---- */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
+                      <div className="flex flex-col gap-1">
+                        <span className="text-sm font-medium">{doc.name}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium">
+                            {TYPE_LABELS[doc.type] ?? doc.type}
                           </span>
-                        )}
-                        {latestVersion?.status && (
-                          <span className="border-border rounded border px-2 py-0.5 text-xs">
-                            {latestVersion.status}
-                          </span>
+                          {latestVersion?.isAiGenerated && (
+                            <span className="border-border rounded border px-2 py-0.5 text-xs">
+                              AI Generated
+                            </span>
+                          )}
+                          {latestVersion?.status && (
+                            <span className="border-border rounded border px-2 py-0.5 text-xs">
+                              {latestVersion.status}
+                            </span>
+                          )}
+                        </div>
+                        {/* Linked job — clickable */}
+                        {linkedJob && (
+                          <button
+                            onClick={() => router.push(`/jobs/${linkedJob.id}`)}
+                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs transition-colors"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            {linkedJob.title} at {linkedJob.company}
+                          </button>
                         )}
                       </div>
-                      {linkedJob && (
-                        <span className="text-muted-foreground text-xs">
-                          {linkedJob.title} at {linkedJob.company}
-                        </span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-muted-foreground text-xs">
+                        {formatDate(doc.createdAt)}
+                      </span>
+                      {latestVersion?.content && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => setExpandedId(isExpanded ? null : doc.id)}
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
                       )}
                     </div>
                   </div>
-                  <span className="text-muted-foreground shrink-0 text-xs">
-                    {formatDate(doc.createdAt)}
-                  </span>
+
+                  {/* ---- Expanded content ---- */}
+                  {isExpanded && latestVersion?.content && (
+                    <div className="mt-4 border-t pt-4">
+                      <textarea
+                        readOnly
+                        className="border-input bg-muted min-h-[400px] w-full rounded-md border px-3 py-2 font-mono text-sm"
+                        value={latestVersion.content}
+                      />
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );
