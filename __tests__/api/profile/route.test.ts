@@ -21,14 +21,15 @@ jest.mock("@/lib/supabase/server", () => ({
   ),
 }));
 
-const mockFindUnique = jest.fn();
-const mockUpsert = jest.fn();
+const mockProfileFindUnique = jest.fn();
+const mockProfileUpsert = jest.fn();
 const mockUserFindUnique = jest.fn();
+
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     profile: {
-      findUnique: (...args: unknown[]) => mockFindUnique(...args),
-      upsert: (...args: unknown[]) => mockUpsert(...args),
+      findUnique: (...args: unknown[]) => mockProfileFindUnique(...args),
+      upsert: (...args: unknown[]) => mockProfileUpsert(...args),
     },
     user: {
       findUnique: (...args: unknown[]) => mockUserFindUnique(...args),
@@ -48,7 +49,9 @@ function makeRequest(body: unknown): NextRequest {
 }
 
 function authenticatedUser() {
-  mockGetUser.mockResolvedValue({ data: { user: { id: VALID_UUID } } });
+  mockGetUser.mockResolvedValue({
+    data: { user: { id: VALID_UUID, email: "user@example.com" } },
+  });
 }
 
 function unauthenticatedUser() {
@@ -59,6 +62,15 @@ const existingProfile = {
   firstName: "Jane",
   lastName: "Smith",
   headline: "Software Engineer",
+  phone: "555-111-2222",
+  location: "New York, NY",
+  linkedIn: "https://linkedin.com/in/jane",
+  website: "https://janesmith.dev",
+  summary: "Experienced engineer.",
+  targetRoles: ["Software Engineer", "Backend Engineer"],
+  targetLocations: ["New York", "Remote"],
+  workMode: "Hybrid",
+  salaryNote: "Open to discussion",
 };
 
 // ---------------------------------------------------------------------------
@@ -67,7 +79,6 @@ const existingProfile = {
 describe("GET /api/profile", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUserFindUnique.mockResolvedValue({ email: "jane@example.com" });
   });
 
   it("returns 401 when user is not authenticated", async () => {
@@ -78,19 +89,21 @@ describe("GET /api/profile", () => {
 
     expect(res.status).toBe(401);
     expect(json.error).toBe("Unauthorized");
-    expect(mockFindUnique).not.toHaveBeenCalled();
+    expect(mockProfileFindUnique).not.toHaveBeenCalled();
   });
 
-  it("returns profile data when profile exists", async () => {
+  it("returns profile data and email when profile exists", async () => {
     authenticatedUser();
-    mockFindUnique.mockResolvedValue(existingProfile);
+    mockProfileFindUnique.mockResolvedValue(existingProfile);
+    mockUserFindUnique.mockResolvedValue({ email: "user@example.com" });
 
     const res = await GET();
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.profile).toEqual(existingProfile);
-    expect(mockFindUnique).toHaveBeenCalledWith({
+    expect(json.email).toBe("user@example.com");
+    expect(mockProfileFindUnique).toHaveBeenCalledWith({
       where: { userId: VALID_UUID },
       select: {
         firstName: true,
@@ -101,19 +114,25 @@ describe("GET /api/profile", () => {
         linkedIn: true,
         website: true,
         summary: true,
+        targetRoles: true,
+        targetLocations: true,
+        workMode: true,
+        salaryNote: true,
       },
     });
   });
 
   it("returns profile: null when no profile row exists yet", async () => {
     authenticatedUser();
-    mockFindUnique.mockResolvedValue(null);
+    mockProfileFindUnique.mockResolvedValue(null);
+    mockUserFindUnique.mockResolvedValue({ email: "user@example.com" });
 
     const res = await GET();
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.profile).toBeNull();
+    expect(json.email).toBe("user@example.com");
   });
 });
 
@@ -125,7 +144,6 @@ describe("PATCH /api/profile", () => {
     jest.clearAllMocks();
   });
 
-  // Auth guard
   it("returns 401 when user is not authenticated", async () => {
     unauthenticatedUser();
 
@@ -134,57 +152,46 @@ describe("PATCH /api/profile", () => {
 
     expect(res.status).toBe(401);
     expect(json.error).toBe("Unauthorized");
-    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
   });
 
-  // Happy path — full payload
-  it("returns 200 and upserts profile with all fields", async () => {
+  it("returns 200 and upserts profile with section data", async () => {
     authenticatedUser();
-    mockUpsert.mockResolvedValue(existingProfile);
+    mockProfileUpsert.mockResolvedValue(existingProfile);
 
     const res = await PATCH(
       makeRequest({
-        firstName: "Jane",
-        lastName: "Smith",
         headline: "Software Engineer",
+        phone: "555-111-2222",
+        location: "New York, NY",
       })
     );
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.profile).toEqual(existingProfile);
-    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(mockProfileUpsert).toHaveBeenCalledTimes(1);
   });
 
-  // Happy path — partial payload (all fields optional on PATCH)
-  it("returns 200 with only firstName provided", async () => {
+  it("returns 200 when saving career preferences", async () => {
     authenticatedUser();
-    mockUpsert.mockResolvedValue({
-      firstName: "Jane",
-      lastName: null,
-      headline: null,
-    });
+    mockProfileUpsert.mockResolvedValue(existingProfile);
 
-    const res = await PATCH(makeRequest({ firstName: "Jane" }));
+    const res = await PATCH(
+      makeRequest({
+        targetRoles: ["Software Engineer", "Backend Engineer"],
+        targetLocations: ["Remote", "New York"],
+        workMode: "Hybrid",
+        salaryNote: "Open to discussion",
+      })
+    );
     const json = await res.json();
 
     expect(res.status).toBe(200);
-    expect(json.profile.firstName).toBe("Jane");
+    expect(json.profile.targetRoles).toEqual(existingProfile.targetRoles);
+    expect(json.profile.workMode).toBe("Hybrid");
   });
 
-  // Validation — firstName too long
-  it("returns 422 when firstName exceeds 50 characters", async () => {
-    authenticatedUser();
-
-    const res = await PATCH(makeRequest({ firstName: "A".repeat(51) }));
-    const json = await res.json();
-
-    expect(res.status).toBe(422);
-    expect(json.fields.firstName).toBeDefined();
-    expect(mockUpsert).not.toHaveBeenCalled();
-  });
-
-  // Validation — headline too long
   it("returns 422 when headline exceeds 120 characters", async () => {
     authenticatedUser();
 
@@ -193,10 +200,142 @@ describe("PATCH /api/profile", () => {
 
     expect(res.status).toBe(422);
     expect(json.fields.headline).toBeDefined();
-    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
   });
 
-  // Malformed body
+  it("returns 422 when summary exceeds 2000 characters", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(makeRequest({ summary: "A".repeat(2001) }));
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.summary).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when too many target roles are provided", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        targetRoles: new Array(21).fill("Engineer"),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.targetRoles).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when a single target role exceeds 100 characters", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        targetRoles: ["A".repeat(101)],
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.targetRoles).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when too many target locations are provided", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        targetLocations: new Array(21).fill("New York"),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.targetLocations).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when a single target location exceeds 100 characters", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        targetLocations: ["A".repeat(101)],
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.targetLocations).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when workMode exceeds 100 characters", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        workMode: "A".repeat(101),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.workMode).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 422 when salaryNote exceeds 300 characters", async () => {
+    authenticatedUser();
+
+    const res = await PATCH(
+      makeRequest({
+        salaryNote: "A".repeat(301),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.fields.salaryNote).toBeDefined();
+    expect(mockProfileUpsert).not.toHaveBeenCalled();
+  });
+
+  it("returns 200 when targetLocations list is at the 20-item limit", async () => {
+    authenticatedUser();
+    mockProfileUpsert.mockResolvedValue(existingProfile);
+
+    const res = await PATCH(
+      makeRequest({
+        targetLocations: new Array(20).fill("New York"),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.profile).toEqual(existingProfile);
+    expect(mockProfileUpsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns 200 when targetRoles list is at the 20-item limit", async () => {
+    authenticatedUser();
+    mockProfileUpsert.mockResolvedValue(existingProfile);
+
+    const res = await PATCH(
+      makeRequest({
+        targetRoles: new Array(20).fill("Engineer"),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.profile).toEqual(existingProfile);
+    expect(mockProfileUpsert).toHaveBeenCalledTimes(1);
+  });
+
   it("returns 400 when body is not valid JSON", async () => {
     authenticatedUser();
 
@@ -223,18 +362,17 @@ describe("Ownership isolation", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUserFindUnique.mockResolvedValue({ email: "bob@example.com" });
   });
 
   it("GET scopes query to User B's ID when User B is authenticated — not User A's", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID } } });
-    mockFindUnique.mockResolvedValue({ firstName: "Bob", lastName: "B", headline: null });
+    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID, email: "b@example.com" } } });
+    mockProfileFindUnique.mockResolvedValue(existingProfile);
+    mockUserFindUnique.mockResolvedValue({ email: "b@example.com" });
 
     const res = await GET();
-    const json = await res.json();
 
     expect(res.status).toBe(200);
-    expect(mockFindUnique).toHaveBeenCalledWith({
+    expect(mockProfileFindUnique).toHaveBeenCalledWith({
       where: { userId: USER_B_ID },
       select: {
         firstName: true,
@@ -245,28 +383,31 @@ describe("Ownership isolation", () => {
         linkedIn: true,
         website: true,
         summary: true,
+        targetRoles: true,
+        targetLocations: true,
+        workMode: true,
+        salaryNote: true,
       },
     });
-    expect(mockFindUnique).not.toHaveBeenCalledWith(
+    expect(mockProfileFindUnique).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: USER_A_ID } })
     );
   });
 
   it("PATCH scopes upsert to User B's ID when User B is authenticated — not User A's", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID } } });
-    mockUpsert.mockResolvedValue({ firstName: "Bob", lastName: "B", headline: null });
+    mockGetUser.mockResolvedValue({ data: { user: { id: USER_B_ID, email: "b@example.com" } } });
+    mockProfileUpsert.mockResolvedValue(existingProfile);
 
-    const res = await PATCH(makeRequest({ firstName: "Bob" }));
-    const json = await res.json();
+    const res = await PATCH(makeRequest({ workMode: "Remote" }));
 
     expect(res.status).toBe(200);
-    expect(mockUpsert).toHaveBeenCalledWith(
+    expect(mockProfileUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: USER_B_ID },
         create: expect.objectContaining({ userId: USER_B_ID }),
       })
     );
-    expect(mockUpsert).not.toHaveBeenCalledWith(
+    expect(mockProfileUpsert).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: USER_A_ID } })
     );
   });

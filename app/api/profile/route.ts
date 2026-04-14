@@ -10,11 +10,15 @@ const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50).optional(),
   lastName: z.string().min(1, "Last name is required").max(50).optional(),
   headline: z.string().max(120, "Headline must be 120 characters or fewer").optional(),
-  phone: z.string().max(30).optional(),
-  location: z.string().max(200).optional(),
-  linkedIn: z.string().max(300).optional(),
-  website: z.string().max(300).optional(),
-  summary: z.string().max(2000).optional(),
+  phone: z.string().max(30, "Phone must be 30 characters or fewer").optional(),
+  location: z.string().max(200, "Location must be 200 characters or fewer").optional(),
+  linkedIn: z.string().max(300, "LinkedIn URL must be 300 characters or fewer").optional(),
+  website: z.string().max(300, "Website must be 300 characters or fewer").optional(),
+  summary: z.string().max(2000, "Summary must be 2000 characters or fewer").optional(),
+  targetRoles: z.array(z.string().max(100)).max(20).optional(),
+  targetLocations: z.array(z.string().max(100)).max(20).optional(),
+  workMode: z.string().max(100, "Work mode must be 100 characters or fewer").optional(),
+  salaryNote: z.string().max(300, "Salary note must be 300 characters or fewer").optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -29,6 +33,10 @@ const profileSelect = {
   linkedIn: true,
   website: true,
   summary: true,
+  targetRoles: true,
+  targetLocations: true,
+  workMode: true,
+  salaryNote: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -49,7 +57,6 @@ export async function GET() {
     select: profileSelect,
   });
 
-  // Also return the user's email from the User table (for display on profile/settings)
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },
     select: { email: true },
