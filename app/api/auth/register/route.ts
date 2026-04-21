@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
+import { logger } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
 // Validation schema
@@ -24,7 +26,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9
 // ---------------------------------------------------------------------------
 // POST /api/auth/register
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   // 1. Parse and validate request body.
   let body: unknown;
   try {
@@ -71,17 +73,10 @@ export async function POST(request: NextRequest) {
   const hasSession = !!authData.session;
   const isValidUuid = UUID_REGEX.test(userId);
 
-  console.log(
-    "[register] userId:",
-    userId,
-    "| hasSession:",
-    hasSession,
-    "| isValidUuid:",
-    isValidUuid
-  );
+  logger.info("supabase user created", { userId, hasSession, isValidUuid });
 
   if (!isValidUuid) {
-    console.log("[register] Skipping DB write — not a valid UUID.");
+    logger.warn("skipping DB write — not a valid UUID", { userId });
     return NextResponse.json(
       { message: "Account created successfully.", requiresEmailConfirmation: true },
       { status: 201 }
@@ -90,13 +85,13 @@ export async function POST(request: NextRequest) {
 
   // 3. Write User row first, then Profile separately, so we can pinpoint errors.
   try {
-    console.log("[register] Writing User row — id:", userId, "email:", email);
+    logger.debug("writing User row", { userId });
     await prisma.user.create({
       data: { id: userId, email },
     });
-    console.log("[register] User row created OK");
-  } catch (dbError) {
-    console.error("[register] User create failed:", dbError);
+    logger.debug("User row created", { userId });
+  } catch (err) {
+    logger.error("User create failed", { err, userId });
     await supabase.auth.admin.deleteUser(userId);
     return NextResponse.json(
       { error: "Failed to create account. Please try again." },
@@ -105,13 +100,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    console.log("[register] Writing Profile row — userId:", userId);
+    logger.debug("writing Profile row", { userId });
     await prisma.profile.create({
       data: { userId, firstName, lastName },
     });
-    console.log("[register] Profile row created OK");
-  } catch (dbError) {
-    console.error("[register] Profile create failed:", dbError);
+    logger.debug("Profile row created", { userId });
+  } catch (err) {
+    logger.error("Profile create failed", { err, userId });
     // User row exists but profile failed — still a partial account, log but don't block
     return NextResponse.json(
       { error: "Failed to create account. Please try again." },
@@ -126,7 +121,7 @@ export async function POST(request: NextRequest) {
       password,
     });
     if (signInError) {
-      console.error("[register] Auto sign-in failed:", signInError.message);
+      logger.error("auto sign-in failed after registration", { err: signInError, userId });
     }
   }
 
@@ -134,4 +129,4 @@ export async function POST(request: NextRequest) {
     { message: "Account created successfully.", requiresEmailConfirmation: false },
     { status: 201 }
   );
-}
+});

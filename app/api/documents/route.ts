@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // GET /api/documents
 // Returns all documents for the authenticated user with their versions and
 // linked jobs.
 // ---------------------------------------------------------------------------
-export async function GET() {
+export const GET = withHandler(async () => {
   // 1. Auth check
   const supabase = await createSupabaseServerClient();
   const {
@@ -56,4 +57,4 @@ export async function GET() {
   });
 
   return NextResponse.json({ documents });
-}
+});

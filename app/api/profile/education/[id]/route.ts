@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
 
 const updateEducationSchema = z.object({
   institution: z.string().min(1, "Institution is required").max(200).optional(),
@@ -33,71 +34,75 @@ async function getOwnedEducation(id: string, userId: string) {
   });
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export const PATCH = withHandler(
+  async (request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const owned = await getOwnedEducation(id, user.id);
+    if (!owned) {
+      return NextResponse.json({ error: "Education not found" }, { status: 404 });
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const parsed = updateEducationSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", fields: parsed.error.flatten().fieldErrors },
+        { status: 422 }
+      );
+    }
+
+    const { startDate, endDate, ...rest } = parsed.data;
+    const data: Record<string, unknown> = { ...rest };
+
+    if (startDate !== undefined) data.startDate = startDate ? new Date(startDate) : null;
+    if (endDate !== undefined) data.endDate = endDate ? new Date(endDate) : null;
+
+    const education = await prisma.education.update({
+      where: { id },
+      data,
+      select: educationSelect,
+    });
+
+    return NextResponse.json({ education });
   }
+);
 
-  const owned = await getOwnedEducation(id, user.id);
-  if (!owned) {
-    return NextResponse.json({ error: "Education not found" }, { status: 404 });
+export const DELETE = withHandler(
+  async (_req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
+
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const owned = await getOwnedEducation(id, user.id);
+    if (!owned) {
+      return NextResponse.json({ error: "Education not found" }, { status: 404 });
+    }
+
+    await prisma.education.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
   }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const parsed = updateEducationSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", fields: parsed.error.flatten().fieldErrors },
-      { status: 422 }
-    );
-  }
-
-  const { startDate, endDate, ...rest } = parsed.data;
-  const data: Record<string, unknown> = { ...rest };
-
-  if (startDate !== undefined) data.startDate = startDate ? new Date(startDate) : null;
-  if (endDate !== undefined) data.endDate = endDate ? new Date(endDate) : null;
-
-  const education = await prisma.education.update({
-    where: { id },
-    data,
-    select: educationSelect,
-  });
-
-  return NextResponse.json({ education });
-}
-
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const owned = await getOwnedEducation(id, user.id);
-  if (!owned) {
-    return NextResponse.json({ error: "Education not found" }, { status: 404 });
-  }
-
-  await prisma.education.delete({ where: { id } });
-
-  return NextResponse.json({ success: true });
-}
+);

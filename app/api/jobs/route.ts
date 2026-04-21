@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
+import { logger } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
 // Validation schema
@@ -22,7 +24,7 @@ const updateJobSchema = createJobSchema.partial().extend({
 // ---------------------------------------------------------------------------
 // GET /api/jobs  — return current user's jobs
 // ---------------------------------------------------------------------------
-export async function GET() {
+export const GET = withHandler(async () => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -50,12 +52,12 @@ export async function GET() {
   });
 
   return NextResponse.json({ jobs });
-}
+});
 
 // ---------------------------------------------------------------------------
 // POST /api/jobs  — create a new job
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -113,17 +115,17 @@ export async function POST(request: NextRequest) {
       data: { jobId: job.id, fromStage: null, toStage: initialStage },
     });
   } catch (err) {
-    console.error("[POST /api/jobs]", err);
+    logger.error("failed to create job", { err, userId: user.id });
     return NextResponse.json({ error: "Failed to create job." }, { status: 500 });
   }
 
   return NextResponse.json({ job }, { status: 201 });
-}
+});
 
 // ---------------------------------------------------------------------------
 // PATCH /api/jobs  — update a job
 // ---------------------------------------------------------------------------
-export async function PATCH(request: NextRequest) {
+export const PATCH = withHandler(async (request: NextRequest) => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -198,4 +200,4 @@ export async function PATCH(request: NextRequest) {
   });
 
   return NextResponse.json({ job });
-}
+});

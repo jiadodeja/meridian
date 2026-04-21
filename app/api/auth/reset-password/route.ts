@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // Validation schema
@@ -12,7 +13,7 @@ const resetPasswordSchema = z.object({
 // ---------------------------------------------------------------------------
 // POST /api/auth/reset-password
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   // 1. Parse request body
   let body: unknown;
   try {
@@ -47,10 +48,5 @@ export async function POST(request: NextRequest) {
   }
 
   await supabase.auth.signOut();
-  return NextResponse.json(
-    { message: "Password updated successfully." },
-    {
-      status: 200,
-    }
-  );
-}
+  return NextResponse.json({ message: "Password updated successfully." }, { status: 200 });
+});

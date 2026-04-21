@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // Validation schema
@@ -15,7 +16,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 // ---------------------------------------------------------------------------
 // POST /api/auth/login
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   // 1. Parse and validate request body.
   let body: unknown;
   try {
@@ -47,4 +48,4 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ message: "Signed in successfully." }, { status: 200 });
-}
+});

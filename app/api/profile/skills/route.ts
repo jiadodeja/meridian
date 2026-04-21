@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
 
 const createSkillSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -20,7 +21,7 @@ const skillSelect = {
   updatedAt: true,
 } as const;
 
-export async function GET() {
+export const GET = withHandler(async () => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -46,9 +47,9 @@ export async function GET() {
   });
 
   return NextResponse.json({ skills });
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -89,4 +90,4 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json({ skill }, { status: 201 });
-}
+});

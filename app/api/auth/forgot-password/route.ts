@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // Validation schema
@@ -12,7 +13,7 @@ const forgotPasswordSchema = z.object({
 // ---------------------------------------------------------------------------
 // POST /api/auth/forgot-password
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   // 1. Parse request body
   let body: unknown;
   try {
@@ -47,4 +48,4 @@ export async function POST(request: NextRequest) {
     { message: "If an account exists for that email, a reset link has been sent." },
     { status: 200 }
   );
-}
+});

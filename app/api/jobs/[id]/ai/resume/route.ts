@@ -4,6 +4,8 @@ import { openai } from "@ai-sdk/openai";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { RESUME_PROMPT } from "@/lib/prompts/resume";
+import { withHandler } from "@/lib/api";
+import { logger } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
 // Helpers — format profile data into plain text for prompt placeholders
@@ -96,125 +98,127 @@ function formatSkills(
 // ---------------------------------------------------------------------------
 // POST /api/jobs/[id]/ai/resume
 // ---------------------------------------------------------------------------
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export const POST = withHandler(
+  async (_req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
 
-  // 1. Auth check
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    // 1. Auth check
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  // 2. Ownership check
-  const job = await prisma.job.findFirst({
-    where: { id, userId: user.id },
-    select: {
-      title: true,
-      company: true,
-      description: true,
-    },
-  });
-
-  if (!job) {
-    return NextResponse.json({ error: "Job not found" }, { status: 404 });
-  }
-
-  // 3. Fetch full profile + email in parallel
-  const [profile, dbUser] = await Promise.all([
-    prisma.profile.findUnique({
-      where: { userId: user.id },
+    // 2. Ownership check
+    const job = await prisma.job.findFirst({
+      where: { id, userId: user.id },
       select: {
-        firstName: true,
-        lastName: true,
-        headline: true,
-        location: true,
-        phone: true,
-        linkedIn: true,
-        website: true,
-        summary: true,
-        experiences: {
-          orderBy: { sortOrder: "asc" },
-          select: {
-            type: true,
-            title: true,
-            organization: true,
-            location: true,
-            startDate: true,
-            endDate: true,
-            current: true,
-            description: true,
-            bullets: true,
-          },
-        },
-        education: {
-          orderBy: { startDate: { sort: "desc", nulls: "last" } },
-          select: {
-            institution: true,
-            degree: true,
-            field: true,
-            startDate: true,
-            endDate: true,
-            gpa: true,
-            honors: true,
-          },
-        },
-        skills: {
-          orderBy: { sortOrder: "asc" },
-          select: {
-            name: true,
-            category: true,
-            proficiency: true,
-          },
-        },
+        title: true,
+        company: true,
+        description: true,
       },
-    }),
-    prisma.user.findUnique({
-      where: { id: user.id },
-      select: { email: true },
-    }),
-  ]);
-
-  // 4. Split experiences into employment and projects
-  const employmentEntries = profile?.experiences.filter((e) => e.type === "employment") ?? [];
-  const projectEntries = profile?.experiences.filter((e) => e.type === "project") ?? [];
-
-  // 5. Replace all {{placeholders}} with real data
-  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "";
-
-  const filledPrompt = RESUME_PROMPT.replace(/\{\{candidate_name\}\}/g, fullName)
-    .replace(/\{\{candidate_headline\}\}/g, profile?.headline ?? "")
-    .replace(/\{\{candidate_location\}\}/g, profile?.location ?? "")
-    .replace(/\{\{candidate_email\}\}/g, dbUser?.email ?? "")
-    .replace(/\{\{candidate_phone\}\}/g, profile?.phone ?? "")
-    .replace(/\{\{candidate_linkedin\}\}/g, profile?.linkedIn ?? "")
-    .replace(/\{\{candidate_website\}\}/g, profile?.website ?? "")
-    .replace(/\{\{candidate_summary\}\}/g, profile?.summary ?? "")
-    .replace(/\{\{experiences\}\}/g, formatExperiences(employmentEntries))
-    .replace(/\{\{projects\}\}/g, formatExperiences(projectEntries))
-    .replace(/\{\{education\}\}/g, formatEducation(profile?.education ?? []))
-    .replace(/\{\{skills\}\}/g, formatSkills(profile?.skills ?? []))
-    .replace(/\{\{job_title\}\}/g, job.title)
-    .replace(/\{\{job_company\}\}/g, job.company)
-    .replace(/\{\{job_description\}\}/g, job.description ?? "");
-
-  // 6. Call OpenAI
-  try {
-    const { text } = await generateText({
-      model: openai("gpt-4o-mini"),
-      prompt: filledPrompt,
-      maxTokens: 4000,
     });
 
-    return NextResponse.json({ draft: text });
-  } catch (err) {
-    console.error("[AI resume generation error]", err);
-    return NextResponse.json(
-      { error: "Resume generation failed. Please try again." },
-      { status: 500 }
-    );
+    if (!job) {
+      return NextResponse.json({ error: "Job not found" }, { status: 404 });
+    }
+
+    // 3. Fetch full profile + email in parallel
+    const [profile, dbUser] = await Promise.all([
+      prisma.profile.findUnique({
+        where: { userId: user.id },
+        select: {
+          firstName: true,
+          lastName: true,
+          headline: true,
+          location: true,
+          phone: true,
+          linkedIn: true,
+          website: true,
+          summary: true,
+          experiences: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              type: true,
+              title: true,
+              organization: true,
+              location: true,
+              startDate: true,
+              endDate: true,
+              current: true,
+              description: true,
+              bullets: true,
+            },
+          },
+          education: {
+            orderBy: { startDate: { sort: "desc", nulls: "last" } },
+            select: {
+              institution: true,
+              degree: true,
+              field: true,
+              startDate: true,
+              endDate: true,
+              gpa: true,
+              honors: true,
+            },
+          },
+          skills: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              name: true,
+              category: true,
+              proficiency: true,
+            },
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: { email: true },
+      }),
+    ]);
+
+    // 4. Split experiences into employment and projects
+    const employmentEntries = profile?.experiences.filter((e) => e.type === "employment") ?? [];
+    const projectEntries = profile?.experiences.filter((e) => e.type === "project") ?? [];
+
+    // 5. Replace all {{placeholders}} with real data
+    const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "";
+
+    const filledPrompt = RESUME_PROMPT.replace(/\{\{candidate_name\}\}/g, fullName)
+      .replace(/\{\{candidate_headline\}\}/g, profile?.headline ?? "")
+      .replace(/\{\{candidate_location\}\}/g, profile?.location ?? "")
+      .replace(/\{\{candidate_email\}\}/g, dbUser?.email ?? "")
+      .replace(/\{\{candidate_phone\}\}/g, profile?.phone ?? "")
+      .replace(/\{\{candidate_linkedin\}\}/g, profile?.linkedIn ?? "")
+      .replace(/\{\{candidate_website\}\}/g, profile?.website ?? "")
+      .replace(/\{\{candidate_summary\}\}/g, profile?.summary ?? "")
+      .replace(/\{\{experiences\}\}/g, formatExperiences(employmentEntries))
+      .replace(/\{\{projects\}\}/g, formatExperiences(projectEntries))
+      .replace(/\{\{education\}\}/g, formatEducation(profile?.education ?? []))
+      .replace(/\{\{skills\}\}/g, formatSkills(profile?.skills ?? []))
+      .replace(/\{\{job_title\}\}/g, job.title)
+      .replace(/\{\{job_company\}\}/g, job.company)
+      .replace(/\{\{job_description\}\}/g, job.description ?? "");
+
+    // 6. Call OpenAI
+    try {
+      const { text } = await generateText({
+        model: openai("gpt-4o-mini"),
+        prompt: filledPrompt,
+        maxTokens: 4000,
+      });
+
+      return NextResponse.json({ draft: text });
+    } catch (err) {
+      logger.error("resume generation failed", { err, jobId: id, userId: user.id });
+      return NextResponse.json(
+        { error: "Resume generation failed. Please try again." },
+        { status: 500 }
+      );
+    }
   }
-}
+);

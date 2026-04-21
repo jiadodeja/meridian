@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // GET /api/auth/callback
@@ -7,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 // Exchanges the one-time code for a session, then sends the user to the
 // reset-password page with an active session in their cookies.
 // ---------------------------------------------------------------------------
-export async function GET(request: NextRequest) {
+export const GET = withHandler(async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
 
@@ -23,4 +24,4 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.redirect(new URL("/reset-password", request.url));
-}
+});

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
 
 const createExperienceSchema = z.object({
   type: z.enum(["employment", "project"]).default("employment"),
@@ -32,7 +33,7 @@ const experienceSelect = {
   updatedAt: true,
 } as const;
 
-export async function GET() {
+export const GET = withHandler(async () => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -58,9 +59,9 @@ export async function GET() {
   });
 
   return NextResponse.json({ experiences });
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withHandler(async (request: NextRequest) => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -105,4 +106,4 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json({ experience }, { status: 201 });
-}
+});

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { withHandler } from "@/lib/api";
 
 const updateSkillSchema = z.object({
   name: z.string().min(1, "Name is required").max(100).optional(),
@@ -27,65 +28,69 @@ async function getOwnedSkill(id: string, userId: string) {
   });
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export const PATCH = withHandler(
+  async (request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const owned = await getOwnedSkill(id, user.id);
+    if (!owned) {
+      return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const parsed = updateSkillSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", fields: parsed.error.flatten().fieldErrors },
+        { status: 422 }
+      );
+    }
+
+    const skill = await prisma.skill.update({
+      where: { id },
+      data: parsed.data,
+      select: skillSelect,
+    });
+
+    return NextResponse.json({ skill });
   }
+);
 
-  const owned = await getOwnedSkill(id, user.id);
-  if (!owned) {
-    return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+export const DELETE = withHandler(
+  async (_req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
+
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const owned = await getOwnedSkill(id, user.id);
+    if (!owned) {
+      return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+    }
+
+    await prisma.skill.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
   }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const parsed = updateSkillSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", fields: parsed.error.flatten().fieldErrors },
-      { status: 422 }
-    );
-  }
-
-  const skill = await prisma.skill.update({
-    where: { id },
-    data: parsed.data,
-    select: skillSelect,
-  });
-
-  return NextResponse.json({ skill });
-}
-
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const owned = await getOwnedSkill(id, user.id);
-  if (!owned) {
-    return NextResponse.json({ error: "Skill not found" }, { status: 404 });
-  }
-
-  await prisma.skill.delete({ where: { id } });
-
-  return NextResponse.json({ success: true });
-}
+);
