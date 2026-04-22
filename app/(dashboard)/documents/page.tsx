@@ -30,7 +30,8 @@ interface Document {
   id: string;
   name: string;
   type: string;
-  tag: string | null;
+  status: string;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
   versions: DocumentVersion[];
@@ -142,11 +143,19 @@ export default function DocumentsPage() {
                               AI Generated
                             </span>
                           )}
-                          {latestVersion?.status && (
+                          {doc.status && (
                             <span className="border-border rounded border px-2 py-0.5 text-xs">
-                              {latestVersion.status}
+                              {doc.status}
                             </span>
                           )}
+                          {doc.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs"
+                            >
+                              {tag}
+                            </span>
+                          ))}
                         </div>
                         {/* Linked job — clickable */}
                         {linkedJob && (

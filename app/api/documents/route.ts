@@ -27,7 +27,8 @@ export const GET = withHandler(async () => {
       id: true,
       name: true,
       type: true,
-      tag: true,
+      status: true,
+      tags: true,
       createdAt: true,
       updatedAt: true,
       versions: {

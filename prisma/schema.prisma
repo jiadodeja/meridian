@@ -205,6 +205,12 @@ model JobActivity {
   @@map("job_activities")
 }
 
+enum DocumentStatus {
+  Draft
+  Active
+  Archived
+}
+
 // ---------------------------------------------------------------------------
 // Document
 // ---------------------------------------------------------------------------
@@ -213,7 +219,8 @@ model Document {
   userId    String   @map("user_id") @db.Uuid
   name      String
   type      String
-  tag       String?
+  status    DocumentStatus @default(Draft)
+  tags      String[]       @map("tags")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
