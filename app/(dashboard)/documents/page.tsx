@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
-import { toast } from "sonner";
+import {
+  FileText,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  History,
+  Sparkles,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -21,8 +28,10 @@ interface DocumentVersion {
   label: string;
   status: string;
   content: string | null;
+  storagePath: string | null;
   isAiGenerated: boolean;
   createdAt: string;
+  updatedAt: string;
   jobDocumentLinks: { job: LinkedJob }[];
 }
 
@@ -34,7 +43,8 @@ interface Document {
   tags: string[];
   createdAt: string;
   updatedAt: string;
-  versions: DocumentVersion[];
+  _count: { versions: number };
+  versions: DocumentVersion[]; // latest version only (from list endpoint)
 }
 
 // ---------------------------------------------------------------------------
@@ -51,6 +61,157 @@ function formatDate(iso: string) {
     day: "numeric",
     year: "numeric",
   });
+}
+
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+// ---------------------------------------------------------------------------
+// VersionHistoryPanel
+// Fetches and displays all versions for a document. Lets the user click a
+// version to preview its content in the textarea below.
+// ---------------------------------------------------------------------------
+function VersionHistoryPanel({
+  documentId,
+  initialVersion,
+}: {
+  documentId: string;
+  initialVersion: DocumentVersion | undefined;
+}) {
+  const router = useRouter();
+  const [versions, setVersions] = useState<DocumentVersion[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
+    initialVersion?.id ?? null
+  );
+
+  useEffect(() => {
+    async function load() {
+      setIsLoading(true);
+      setIsError(false);
+      try {
+        const res = await fetch(`/api/documents/${documentId}/versions`);
+        if (!res.ok) {
+          setIsError(true);
+          return;
+        }
+        const data = await res.json();
+        setVersions(data.versions);
+        // Default to newest version
+        if (!selectedVersionId && data.versions.length > 0) {
+          setSelectedVersionId(data.versions[0].id);
+        }
+      } catch {
+        setIsError(true);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId]);
+
+  const selectedVersion = versions.find((v) => v.id === selectedVersionId);
+
+  if (isLoading) {
+    return (
+      <div className="mt-4 flex items-center gap-2 border-t pt-4 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        <span className="text-muted-foreground">Loading version history…</span>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mt-4 border-t pt-4">
+        <p className="text-sm text-red-600">Failed to load version history.</p>
+      </div>
+    );
+  }
+
+  if (versions.length === 0) {
+    return (
+      <div className="mt-4 border-t pt-4">
+        <p className="text-muted-foreground text-sm">No versions found.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 border-t pt-4">
+      {/* Version list */}
+      <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+        Version History
+      </p>
+      <div className="mb-4 flex flex-col gap-1">
+        {versions.map((v, idx) => {
+          const isSelected = v.id === selectedVersionId;
+          const linkedJob = v.jobDocumentLinks[0]?.job;
+          return (
+            <button
+              key={v.id}
+              onClick={() => setSelectedVersionId(v.id)}
+              className={`flex items-start justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                isSelected
+                  ? "bg-primary/10 text-foreground"
+                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{v.label}</span>
+                  {idx === 0 && (
+                    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+                      Latest
+                    </span>
+                  )}
+                  {v.isAiGenerated && <Sparkles className="text-muted-foreground h-3 w-3" />}
+                </div>
+                {linkedJob && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/jobs/${linkedJob.id}`);
+                    }}
+                    className="flex items-center gap-1 text-xs opacity-70 hover:opacity-100"
+                  >
+                    <ExternalLink className="h-2.5 w-2.5" />
+                    {linkedJob.title} at {linkedJob.company}
+                  </button>
+                )}
+              </div>
+              <span className="shrink-0 text-xs opacity-60">{formatDateTime(v.createdAt)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Content preview */}
+      {selectedVersion?.content ? (
+        <>
+          <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+            Preview — {selectedVersion.label}
+          </p>
+          <textarea
+            readOnly
+            className="border-input bg-muted min-h-[400px] w-full rounded-md border px-3 py-2 font-mono text-sm"
+            value={selectedVersion.content}
+          />
+        </>
+      ) : (
+        <p className="text-muted-foreground text-sm">No text content for this version.</p>
+      )}
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +285,7 @@ export default function DocumentsPage() {
             const latestVersion = doc.versions[0];
             const linkedJob = latestVersion?.jobDocumentLinks[0]?.job;
             const isExpanded = expandedId === doc.id;
+            const versionCount = doc._count.versions;
 
             return (
               <Card key={doc.id} className="shadow-sm">
@@ -146,6 +308,12 @@ export default function DocumentsPage() {
                           {doc.status && (
                             <span className="border-border rounded border px-2 py-0.5 text-xs">
                               {doc.status}
+                            </span>
+                          )}
+                          {versionCount > 0 && (
+                            <span className="border-border text-muted-foreground flex items-center gap-1 rounded border px-2 py-0.5 text-xs">
+                              <History className="h-3 w-3" />
+                              {versionCount} {versionCount === 1 ? "version" : "versions"}
                             </span>
                           )}
                           {doc.tags.map((tag) => (
@@ -174,32 +342,24 @@ export default function DocumentsPage() {
                       <span className="text-muted-foreground text-xs">
                         {formatDate(doc.createdAt)}
                       </span>
-                      {latestVersion?.content && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0"
-                          onClick={() => setExpandedId(isExpanded ? null : doc.id)}
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0"
+                        onClick={() => setExpandedId(isExpanded ? null : doc.id)}
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                      </Button>
                     </div>
                   </div>
 
-                  {/* ---- Expanded content ---- */}
-                  {isExpanded && latestVersion?.content && (
-                    <div className="mt-4 border-t pt-4">
-                      <textarea
-                        readOnly
-                        className="border-input bg-muted min-h-[400px] w-full rounded-md border px-3 py-2 font-mono text-sm"
-                        value={latestVersion.content}
-                      />
-                    </div>
+                  {/* ---- Expanded: version history + content preview ---- */}
+                  {isExpanded && (
+                    <VersionHistoryPanel documentId={doc.id} initialVersion={latestVersion} />
                   )}
                 </CardContent>
               </Card>

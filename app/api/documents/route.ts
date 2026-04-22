@@ -5,8 +5,9 @@ import { withHandler } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // GET /api/documents
-// Returns all documents for the authenticated user with their versions and
-// linked jobs.
+// Returns all documents for the authenticated user. Each document includes:
+//   - its latest version (for preview and linked-job display)
+//   - a total version count (for the version history badge)
 // ---------------------------------------------------------------------------
 export const GET = withHandler(async () => {
   // 1. Auth check
@@ -31,6 +32,9 @@ export const GET = withHandler(async () => {
       tags: true,
       createdAt: true,
       updatedAt: true,
+      _count: {
+        select: { versions: true },
+      },
       versions: {
         orderBy: { createdAt: "desc" },
         take: 1,

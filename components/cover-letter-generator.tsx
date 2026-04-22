@@ -18,7 +18,7 @@ interface CoverLetterGeneratorProps {
   hasProfile: boolean;
   hasDescription?: boolean;
   /** When set, pre-loads this content into the draft (e.g. clicking a saved doc) */
-  savedDraft?: { name: string; content: string } | null;
+  savedDraft?: { name: string; content: string; documentId?: string } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -51,6 +51,8 @@ export function CoverLetterGenerator({
   const [docName, setDocName] = useState<string>("");
   const [instructions, setInstructions] = useState<string>("");
   const [rewrittenDraft, setRewrittenDraft] = useState<string>("");
+  // Track the saved document ID so we can append new versions to it
+  const [savedDocumentId, setSavedDocumentId] = useState<string | null>(null);
 
   // When parent passes a saved doc to load, populate the draft
   useEffect(() => {
@@ -58,6 +60,7 @@ export function CoverLetterGenerator({
       setDraft(savedDraft.content);
       setDocName(savedDraft.name);
       setRewrittenDraft("");
+      setSavedDocumentId(savedDraft.documentId ?? null);
     }
   }, [savedDraft]);
 
@@ -69,6 +72,7 @@ export function CoverLetterGenerator({
     setDraft("");
     setRewrittenDraft("");
     setDocName(defaultName(jobTitle, jobCompany));
+    setSavedDocumentId(null);
     try {
       const res = await fetch(`/api/jobs/${jobId}/ai/cover-letter`, { method: "POST" });
       const data = await res.json();
@@ -109,27 +113,49 @@ export function CoverLetterGenerator({
   }
 
   // -------------------------------------------------------------------------
-  // Save
+  // Save as new document (v1)
   // -------------------------------------------------------------------------
-  async function handleSave() {
+  async function handleSaveNew() {
     const nameToSave = docName.trim() || defaultName(jobTitle, jobCompany);
     setIsSaving(true);
     try {
       const res = await fetch(`/api/jobs/${jobId}/documents`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: nameToSave,
-          type: "cover_letter",
-          content: draft,
-        }),
+        body: JSON.stringify({ name: nameToSave, type: "cover_letter", content: draft }),
       });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error ?? "Failed to save draft.");
         return;
       }
-      toast.success("Cover letter draft saved to Document Library.");
+      setSavedDocumentId(data.document.id);
+      toast.success("Cover letter saved to Document Library as v1.");
+    } catch {
+      toast.error("Unable to reach the server.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Save as new version on existing document
+  // -------------------------------------------------------------------------
+  async function handleSaveNewVersion() {
+    if (!savedDocumentId) return;
+    setIsSaving(true);
+    try {
+      const res = await fetch(`/api/documents/${savedDocumentId}/versions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: draft, jobId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Failed to save new version.");
+        return;
+      }
+      toast.success(`Cover letter saved as ${data.version.label}.`);
     } catch {
       toast.error("Unable to reach the server.");
     } finally {
@@ -175,7 +201,7 @@ export function CoverLetterGenerator({
               : "Generate Cover Letter Draft"}
         </Button>
 
-        {/* Draft area — shown after generation or when a saved doc is loaded */}
+        {/* Draft area */}
         {draft && (
           <>
             {rewrittenDraft ? (
@@ -251,28 +277,59 @@ export function CoverLetterGenerator({
                   </Button>
                 </div>
 
-                {/* Name + Save */}
+                {/* Save section */}
                 <div className="space-y-2">
-                  <Label htmlFor="coverLetterDocName">Document name</Label>
-                  <Input
-                    id="coverLetterDocName"
-                    value={docName}
-                    onChange={(e) => setDocName(e.target.value)}
-                    placeholder={defaultName(jobTitle, jobCompany)}
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={handleSave}
-                    disabled={isSaving}
-                    className="w-full"
-                  >
-                    {isSaving ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-2 h-4 w-4" />
-                    )}
-                    {isSaving ? "Saving…" : "Save to Document Library"}
-                  </Button>
+                  {savedDocumentId ? (
+                    /* Already linked to a document — offer versioning */
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={handleSaveNewVersion}
+                        disabled={isSaving}
+                        className="flex-1"
+                      >
+                        {isSaving ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Save className="mr-2 h-4 w-4" />
+                        )}
+                        {isSaving ? "Saving…" : "Save as New Version"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setSavedDocumentId(null)}
+                        disabled={isSaving}
+                        className="flex-1"
+                        title="Save as a separate new document instead"
+                      >
+                        Save as New Document
+                      </Button>
+                    </div>
+                  ) : (
+                    /* No linked document yet — standard save */
+                    <>
+                      <Label htmlFor="coverLetterDocName">Document name</Label>
+                      <Input
+                        id="coverLetterDocName"
+                        value={docName}
+                        onChange={(e) => setDocName(e.target.value)}
+                        placeholder={defaultName(jobTitle, jobCompany)}
+                      />
+                      <Button
+                        variant="outline"
+                        onClick={handleSaveNew}
+                        disabled={isSaving}
+                        className="w-full"
+                      >
+                        {isSaving ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Save className="mr-2 h-4 w-4" />
+                        )}
+                        {isSaving ? "Saving…" : "Save to Document Library"}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </>
             )}

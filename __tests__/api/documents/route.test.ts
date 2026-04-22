@@ -39,14 +39,17 @@ const mockDocuments = [
     id: "doc-1",
     name: "Resume — Engineer at Acme",
     type: "resume",
-    tag: null,
+    status: "Draft",
+    tags: [],
     createdAt: new Date("2026-04-01"),
     updatedAt: new Date("2026-04-01"),
+    _count: { versions: 2 },
     versions: [
       {
         id: "ver-1",
         label: "v1",
         status: "Draft",
+        content: "Resume content",
         isAiGenerated: true,
         createdAt: new Date("2026-04-01"),
         jobDocumentLinks: [{ job: { id: "job-1", title: "Engineer", company: "Acme" } }],
@@ -116,6 +119,31 @@ describe("GET /api/documents", () => {
 
     expect(mockDocumentFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ orderBy: { createdAt: "desc" } })
+    );
+  });
+
+  it("includes version count in the response", async () => {
+    authenticatedUser();
+    mockDocumentFindMany.mockResolvedValue(mockDocuments);
+
+    const res = await GET();
+    const json = await res.json();
+
+    expect(json.documents[0]._count.versions).toBe(2);
+  });
+
+  it("requests _count.versions in the query", async () => {
+    authenticatedUser();
+    mockDocumentFindMany.mockResolvedValue([]);
+
+    await GET();
+
+    expect(mockDocumentFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: { select: { versions: true } },
+        }),
+      })
     );
   });
 });

@@ -770,10 +770,15 @@ interface SavedDoc {
 function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
   const [savedDocs, setSavedDocs] = useState<SavedDoc[]>([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
-  const [resumeDraft, setResumeDraft] = useState<{ name: string; content: string } | null>(null);
+  const [resumeDraft, setResumeDraft] = useState<{
+    name: string;
+    content: string;
+    documentId?: string;
+  } | null>(null);
   const [coverLetterDraft, setCoverLetterDraft] = useState<{
     name: string;
     content: string;
+    documentId?: string;
   } | null>(null);
 
   const hasDescription = !!job.description;
@@ -797,7 +802,7 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
 
   function handleDocClick(doc: SavedDoc) {
     if (!doc.content) return;
-    const payload = { name: doc.name, content: doc.content };
+    const payload = { name: doc.name, content: doc.content, documentId: doc.documentId };
     if (doc.type === "resume") {
       setResumeDraft(payload);
     } else {
