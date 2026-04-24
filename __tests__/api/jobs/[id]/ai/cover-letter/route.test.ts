@@ -35,7 +35,7 @@ jest.mock("@/lib/prisma", () => ({
 
 const mockGenerateText = jest.fn();
 jest.mock("ai", () => ({ generateText: (...args: unknown[]) => mockGenerateText(...args) }));
-jest.mock("@ai-sdk/openai", () => ({ openai: jest.fn(() => "mock-model") }));
+jest.mock("@ai-sdk/google", () => ({ google: jest.fn(() => "mock-model") }));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -173,10 +173,10 @@ describe("POST /api/jobs/[id]/ai/cover-letter", () => {
     expect(mockUserFindUnique).toHaveBeenCalledTimes(1);
   });
 
-  it("returns 500 when OpenAI call fails", async () => {
+  it("returns 500 when AI call fails", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue(baseJob);
-    mockGenerateText.mockRejectedValue(new Error("OpenAI rate limit"));
+    mockGenerateText.mockRejectedValue(new Error("Gemini error"));
 
     const res = await POST(makeRequest(), makeParams());
     expect(res.status).toBe(500);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { REWRITE_PROMPT } from "@/lib/prompts/rewrite";
@@ -73,7 +73,7 @@ export const POST = withHandler(
     // 5. Call OpenAI
     try {
       const { text } = await generateText({
-        model: openai("gpt-4o-mini"),
+        model: google("gemini-2.0-flash"),
         prompt: filledPrompt,
         maxTokens: 4000,
       });
