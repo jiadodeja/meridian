@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FileText,
   Loader2,
@@ -9,10 +9,22 @@ import {
   ExternalLink,
   History,
   Sparkles,
+  Upload,
+  X,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_EXTENSIONS = [".pdf", ".docx"];
+const ALLOWED_MIME_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
 
 // ---------------------------------------------------------------------------
 // Types
@@ -71,6 +83,238 @@ function formatDateTime(iso: string) {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// ---------------------------------------------------------------------------
+// UploadDialog
+// Modal for selecting a file, entering a name, choosing document type, and
+// submitting the upload.
+// ---------------------------------------------------------------------------
+function UploadDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [docType, setDocType] = useState("resume");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setFileError(null);
+    const selected = e.target.files?.[0] ?? null;
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+
+    // Client-side validation — mirrors server constraints
+    const ext = selected.name.slice(selected.name.lastIndexOf(".")).toLowerCase();
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      setFileError(`Only ${ALLOWED_EXTENSIONS.join(", ")} files are supported.`);
+      setFile(null);
+      e.target.value = "";
+      return;
+    }
+
+    if (!ALLOWED_MIME_TYPES.includes(selected.type)) {
+      setFileError("Unsupported file type. Please upload a PDF or DOCX.");
+      setFile(null);
+      e.target.value = "";
+      return;
+    }
+
+    if (selected.size === 0) {
+      setFileError("File is empty.");
+      setFile(null);
+      e.target.value = "";
+      return;
+    }
+
+    if (selected.size > MAX_FILE_SIZE_BYTES) {
+      setFileError("File exceeds the 5 MB size limit.");
+      setFile(null);
+      e.target.value = "";
+      return;
+    }
+
+    setFile(selected);
+    // Pre-fill name from filename (strip extension)
+    if (!name) {
+      const baseName = selected.name.slice(0, selected.name.lastIndexOf("."));
+      setName(baseName);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const dropped = e.dataTransfer.files?.[0];
+    if (!dropped) return;
+
+    // Simulate a change event by triggering validation directly
+    const fakeEvent = {
+      target: { files: [dropped], value: "" },
+    } as unknown as React.ChangeEvent<HTMLInputElement>;
+    handleFileChange(fakeEvent);
+  }
+
+  async function handleSubmit() {
+    if (!file) {
+      setFileError("Please select a file.");
+      return;
+    }
+    if (!name.trim()) {
+      setSubmitError("Document name is required.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    const form = new FormData();
+    form.append("file", file);
+    form.append("name", name.trim());
+    form.append("type", docType);
+
+    try {
+      const res = await fetch("/api/documents", {
+        method: "POST",
+        body: form,
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        setSubmitError(json.error ?? "Upload failed. Please try again.");
+        return;
+      }
+
+      onSuccess();
+    } catch {
+      setSubmitError("Network error. Please check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    /* Backdrop */
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-background w-full max-w-md rounded-xl shadow-xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-base font-semibold">Upload Document</h2>
+          <button
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-5 px-6 py-5">
+          {/* Drop zone */}
+          <div
+            onDrop={handleDrop}
+            onDragOver={(e) => e.preventDefault()}
+            onClick={() => fileInputRef.current?.click()}
+            className={`border-input flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${
+              file ? "border-primary/40 bg-primary/5" : "hover:bg-muted/50"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <Upload className="text-muted-foreground h-8 w-8" />
+            {file ? (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">{file.name}</span>
+                <span className="text-muted-foreground text-xs">{formatFileSize(file.size)}</span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium">Click to select or drag and drop</span>
+                <span className="text-muted-foreground text-xs">PDF or DOCX · max 5 MB</span>
+              </div>
+            )}
+          </div>
+
+          {fileError && <p className="text-sm text-red-600">{fileError}</p>}
+
+          {/* Document name */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium" htmlFor="doc-name">
+              Document Name
+            </label>
+            <input
+              id="doc-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Software Engineer Resume"
+              className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none"
+            />
+          </div>
+
+          {/* Document type */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium" htmlFor="doc-type">
+              Document Type
+            </label>
+            <select
+              id="doc-type"
+              value={docType}
+              onChange={(e) => setDocType(e.target.value)}
+              className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none"
+            >
+              <option value="resume">Resume</option>
+              <option value="cover_letter">Cover Letter</option>
+            </select>
+          </div>
+
+          {submitError && (
+            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{submitError}</p>
+          )}
+
+          {/* Actions */}
+          <div className="flex justify-end gap-2 border-t pt-1">
+            <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={handleSubmit} disabled={isSubmitting || !file}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                  Uploading…
+                </>
+              ) : (
+                <>
+                  <Upload className="mr-2 h-3 w-3" />
+                  Upload
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -195,7 +439,7 @@ function VersionHistoryPanel({
         })}
       </div>
 
-      {/* Content preview */}
+      {/* Content preview — only for text-based versions */}
       {selectedVersion?.content ? (
         <>
           <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
@@ -207,9 +451,11 @@ function VersionHistoryPanel({
             value={selectedVersion.content}
           />
         </>
-      ) : (
-        <p className="text-muted-foreground text-sm">No text content for this version.</p>
-      )}
+      ) : selectedVersion?.storagePath ? (
+        <p className="text-muted-foreground text-sm">
+          This version is a file upload — no text preview available.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -223,6 +469,7 @@ export default function DocumentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
 
   async function loadDocuments() {
     setIsLoading(true);
@@ -251,13 +498,29 @@ export default function DocumentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function handleUploadSuccess() {
+    setShowUploadDialog(false);
+    loadDocuments();
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Document Library</h1>
-        <p className="text-muted-foreground text-sm">
-          Manage your resumes, cover letters, and other application documents.
-        </p>
+      {/* Upload dialog */}
+      {showUploadDialog && (
+        <UploadDialog onClose={() => setShowUploadDialog(false)} onSuccess={handleUploadSuccess} />
+      )}
+
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Document Library</h1>
+          <p className="text-muted-foreground text-sm">
+            Manage your resumes, cover letters, and other application documents.
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setShowUploadDialog(true)} className="shrink-0">
+          <Upload className="mr-2 h-4 w-4" />
+          Upload
+        </Button>
       </div>
 
       {isLoading ? (
@@ -276,7 +539,7 @@ export default function DocumentsPage() {
       ) : documents.length === 0 ? (
         <div className="bg-card ring-foreground/10 rounded-xl p-6 ring-1">
           <p className="text-muted-foreground text-sm">
-            No documents yet. Generate a resume or cover letter from a job page and save it here.
+            No documents yet. Upload a resume or cover letter, or generate one from a job page.
           </p>
         </div>
       ) : (
