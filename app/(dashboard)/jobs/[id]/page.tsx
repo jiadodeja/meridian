@@ -7,6 +7,7 @@ import { ResumeGenerator } from "@/components/resume-generator";
 import { CoverLetterGenerator } from "@/components/cover-letter-generator";
 import { JobOutcomeSection } from "@/components/job-outcome-section";
 import { CompanyResearchSection } from "@/components/company-research-section";
+import { InterviewPrepNotesSection } from "@/components/interview-prep-notes-section";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -766,6 +767,7 @@ export default function JobDetailPage() {
               jobCompany={job.company}
               initialNotes={job.companyResearchNotes}
             />
+            <InterviewPrepNotesSection jobId={job.id} initialNotes={job.interviewPrepNotes} />
           </div>
         </TabsContent>
       </Tabs>

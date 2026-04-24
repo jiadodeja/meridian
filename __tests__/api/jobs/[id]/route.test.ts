@@ -207,6 +207,24 @@ describe("PATCH /api/jobs/[id]", () => {
     expect(json.job.notes).toBe("Great role");
   });
 
+  it("updates interview prep notes successfully", async () => {
+    const interviewPrepNotes = JSON.stringify({
+      companyResearch: "Read the annual report",
+      likelyQuestions: "Explain a recent project",
+      interviewerQuestions: "How is success measured?",
+      keyStories: "Payment migration story",
+      logistics: "Join five minutes early",
+    });
+
+    auth();
+    mockJobFindFirst.mockResolvedValue(baseJob);
+    mockJobUpdate.mockResolvedValue({ ...baseJob, interviewPrepNotes });
+    const res = await PATCH(makeRequest("PATCH", { interviewPrepNotes }), makeParams());
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.job.interviewPrepNotes).toBe(interviewPrepNotes);
+  });
+
   it("records a stage history row when stage changes", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue({ ...baseJob, stage: "Applied" });
