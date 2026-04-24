@@ -6,6 +6,7 @@ import { ActivityTimeline } from "@/components/activity-timeline";
 import { ResumeGenerator } from "@/components/resume-generator";
 import { CoverLetterGenerator } from "@/components/cover-letter-generator";
 import { JobOutcomeSection } from "@/components/job-outcome-section";
+import { CompanyResearchSection } from "@/components/company-research-section";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -54,6 +55,8 @@ interface Job {
   outcomeAt: string | null;
   outcome: string | null;
   outcomeNotes: string | null;
+  companyResearchNotes: string | null;
+  interviewPrepNotes: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -378,6 +381,9 @@ export default function JobDetailPage() {
           </TabsTrigger>
           <TabsTrigger value="notes" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
             Notes
+          </TabsTrigger>
+          <TabsTrigger value="research" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Research &amp; Prep
           </TabsTrigger>
         </TabsList>
 
@@ -747,6 +753,19 @@ export default function JobDetailPage() {
                 </Form>
               </CardContent>
             </Card>
+          </div>
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 5 — Research & Prep                                            */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="research">
+          <div className="flex max-w-2xl flex-col gap-6">
+            <CompanyResearchSection
+              jobId={job.id}
+              jobCompany={job.company}
+              initialNotes={job.companyResearchNotes}
+            />
           </div>
         </TabsContent>
       </Tabs>

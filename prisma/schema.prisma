@@ -151,6 +151,8 @@ model Job {
   outcomeAt      DateTime? @map("outcome_at")
   outcome        String?   // "Accepted" | "Rejected" | "No Response" | "Archived"
   outcomeNotes   String?   @map("outcome_notes")
+  companyResearchNotes String?   @map("company_research_notes")
+  interviewPrepNotes   String?   @map("interview_prep_notes")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
