@@ -6,6 +6,7 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Download,
   ExternalLink,
   History,
   Sparkles,
@@ -89,6 +90,45 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// Fetches download instructions from the API and triggers a browser download.
+// For file-backed versions: opens the signed URL in a new tab.
+// For text-based versions: creates a Blob and uses a temporary <a> element.
+async function downloadVersion(
+  documentId: string,
+  versionId: string,
+  onError: (msg: string) => void
+) {
+  try {
+    const res = await fetch(`/api/documents/${documentId}/versions/${versionId}/download`);
+    const json = await res.json();
+
+    if (!res.ok) {
+      onError(json.error ?? "Download failed. Please try again.");
+      return;
+    }
+
+    if (json.type === "url") {
+      // Signed URL — open in a new tab so the browser handles it
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } else if (json.type === "text") {
+      // Text content — create a temporary download link
+      const blob = new Blob([json.content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = json.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } else {
+      onError("Download failed. Please try again.");
+    }
+  } catch {
+    onError("Network error. Please check your connection and try again.");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -336,6 +376,16 @@ function VersionHistoryPanel({
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     initialVersion?.id ?? null
   );
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleDownload(e: React.MouseEvent, versionId: string) {
+    e.stopPropagation();
+    setDownloadingId(versionId);
+    setDownloadError(null);
+    await downloadVersion(documentId, versionId, setDownloadError);
+    setDownloadingId(null);
+  }
 
   useEffect(() => {
     async function load() {
@@ -400,11 +450,13 @@ function VersionHistoryPanel({
         {versions.map((v, idx) => {
           const isSelected = v.id === selectedVersionId;
           const linkedJob = v.jobDocumentLinks[0]?.job;
+          const isDownloadable = !!(v.storagePath || v.content);
+          const isDownloading = downloadingId === v.id;
           return (
-            <button
+            <div
               key={v.id}
               onClick={() => setSelectedVersionId(v.id)}
-              className={`flex items-start justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+              className={`flex cursor-pointer items-start justify-between rounded-md px-3 py-2 text-sm transition-colors ${
                 isSelected
                   ? "bg-primary/10 text-foreground"
                   : "hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -433,11 +485,30 @@ function VersionHistoryPanel({
                   </button>
                 )}
               </div>
-              <span className="shrink-0 text-xs opacity-60">{formatDateTime(v.createdAt)}</span>
-            </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="text-xs opacity-60">{formatDateTime(v.createdAt)}</span>
+                {isDownloadable && (
+                  <button
+                    onClick={(e) => handleDownload(e, v.id)}
+                    disabled={isDownloading}
+                    title="Download this version"
+                    className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors disabled:opacity-40"
+                    aria-label={`Download ${v.label}`}
+                  >
+                    {isDownloading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
+
+      {downloadError && <p className="mb-3 text-sm text-red-600">{downloadError}</p>}
 
       {/* Content preview — only for text-based versions */}
       {selectedVersion?.content ? (

@@ -9,7 +9,7 @@ import { JobOutcomeSection } from "@/components/job-outcome-section";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, Save } from "lucide-react";
+import { Loader2, ArrowLeft, Save, Download } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -770,6 +770,7 @@ interface SavedDoc {
 function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
   const [savedDocs, setSavedDocs] = useState<SavedDoc[]>([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [resumeDraft, setResumeDraft] = useState<{
     name: string;
     content: string;
@@ -808,8 +809,26 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
     } else {
       setCoverLetterDraft(payload);
     }
-    // Scroll to top of tab
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleDownload(e: React.MouseEvent, doc: SavedDoc) {
+    e.stopPropagation();
+    if (!doc.content) return;
+    setDownloadingId(doc.versionId);
+    try {
+      const blob = new Blob([doc.content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${doc.name}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } finally {
+      setDownloadingId(null);
+    }
   }
 
   return (
@@ -854,14 +873,16 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
             ) : (
               <div className="space-y-2">
                 {savedDocs.map((doc) => (
-                  <button
+                  <div
                     key={doc.versionId}
-                    onClick={() => handleDocClick(doc)}
-                    disabled={!doc.content}
-                    className="bg-muted/50 hover:bg-muted w-full rounded-md border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    className="bg-muted/50 hover:bg-muted rounded-md border p-3 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <button
+                        onClick={() => handleDocClick(doc)}
+                        disabled={!doc.content}
+                        className="min-w-0 flex-1 text-left disabled:cursor-not-allowed disabled:opacity-50"
+                      >
                         <p className="truncate text-sm font-medium">{doc.name}</p>
                         <div className="mt-1 flex items-center gap-2">
                           <span className="bg-background rounded px-1.5 py-0.5 text-xs font-medium capitalize">
@@ -871,15 +892,34 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                             <span className="text-muted-foreground text-xs">AI</span>
                           )}
                         </div>
+                        {doc.content && (
+                          <p className="text-muted-foreground mt-1.5 text-xs">
+                            Click to load into editor →
+                          </p>
+                        )}
+                      </button>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="text-muted-foreground text-xs">
+                          {new Date(doc.createdAt).toLocaleDateString()}
+                        </span>
+                        {doc.content && (
+                          <button
+                            onClick={(e) => handleDownload(e, doc)}
+                            disabled={downloadingId === doc.versionId}
+                            title="Download as .txt"
+                            className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors disabled:opacity-40"
+                            aria-label={`Download ${doc.name}`}
+                          >
+                            {downloadingId === doc.versionId ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        )}
                       </div>
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {new Date(doc.createdAt).toLocaleDateString()}
-                      </span>
                     </div>
-                    <p className="text-muted-foreground mt-1.5 text-xs">
-                      Click to load into editor →
-                    </p>
-                  </button>
+                  </div>
                 ))}
               </div>
             )}
