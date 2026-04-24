@@ -9,7 +9,7 @@ A candidate-facing Applicant Tracking System (ATS) built as a CS 490 Capstone Pr
 - **Database:** PostgreSQL via Supabase
 - **ORM:** Prisma
 - **Auth:** Supabase Auth
-- **AI:** Vercel AI SDK + OpenAI
+- **AI:** Vercel AI SDK + Google Gemini
 - **Forms:** react-hook-form + zod
 - **Testing:** Jest + React Testing Library + Playwright
 - **Package Manager:** pnpm
@@ -108,7 +108,7 @@ Both `.env` and `.env.local` must contain the same database variables. `.env` is
 | `SUPABASE_SERVICE_ROLE_KEY`     | Supabase Dashboard → Project Settings → API                                                                   |
 | `DATABASE_URL`                  | Supabase Dashboard → Project Settings → Database → Connection string → **Transaction pooler** (port **6543**) |
 | `DIRECT_URL`                    | Supabase Dashboard → Project Settings → Database → Connection string → **Direct connection** (port **5432**)  |
-| `OPENAI_API_KEY`                | [platform.openai.com](https://platform.openai.com/)                                                           |
+| `GOOGLE_GENERATIVE_AI_API_KEY`  | [aistudio.google.com](https://aistudio.google.com/)                                                           |
 | `NEXT_PUBLIC_APP_URL`           | `http://localhost:3000` for local dev                                                                         |
 
 ### Important: Connection string format

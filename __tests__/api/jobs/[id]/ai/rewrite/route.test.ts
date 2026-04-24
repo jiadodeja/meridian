@@ -32,7 +32,7 @@ jest.mock("@/lib/prisma", () => ({
 
 const mockGenerateText = jest.fn();
 jest.mock("ai", () => ({ generateText: (...args: unknown[]) => mockGenerateText(...args) }));
-jest.mock("@ai-sdk/openai", () => ({ openai: jest.fn(() => "mock-model") }));
+jest.mock("@ai-sdk/google", () => ({ google: jest.fn(() => "mock-model") }));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -183,10 +183,10 @@ describe("POST /api/jobs/[id]/ai/rewrite", () => {
     expect(calledPrompt).toContain("make it more concise");
   });
 
-  it("returns 500 when OpenAI call fails", async () => {
+  it("returns 500 when AI call fails", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue({ id: JOB_ID });
-    mockGenerateText.mockRejectedValue(new Error("OpenAI error"));
+    mockGenerateText.mockRejectedValue(new Error("Gemini error"));
 
     const res = await POST(makeRequest({ content: "draft", type: "resume" }), makeParams());
     expect(res.status).toBe(500);
