@@ -28,6 +28,8 @@ const updateJobSchema = z.object({
   outcome: z.enum(["Accepted", "Rejected", "No Response", "Archived"]).nullable().optional(),
   outcomeNotes: z.string().nullable().optional(),
   outcomeAt: z.string().nullable().optional(),
+  companyResearchNotes: z.string().nullable().optional(),
+  interviewPrepNotes: z.string().nullable().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -53,6 +55,8 @@ const jobDetailSelect = {
   outcomeAt: true,
   outcome: true,
   outcomeNotes: true,
+  companyResearchNotes: true,
+  interviewPrepNotes: true,
   createdAt: true,
   updatedAt: true,
 } as const;
