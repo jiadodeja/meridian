@@ -204,7 +204,7 @@ export const POST = withHandler(
       .replace(/\{\{job_company\}\}/g, job.company)
       .replace(/\{\{job_description\}\}/g, job.description ?? "");
 
-    // 6. Call OpenAI
+    // 6. Call Google Generative AI
     try {
       const { text } = await generateText({
         model: google("gemini-2.0-flash"),

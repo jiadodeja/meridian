@@ -70,7 +70,7 @@ export const POST = withHandler(
       .replace(/\{\{instructions\}\}/g, instructionText)
       .replace(/\{\{current_draft\}\}/g, content);
 
-    // 5. Call OpenAI
+    // 5. Call Google Generative AI
     try {
       const { text } = await generateText({
         model: google("gemini-2.0-flash"),
