@@ -541,6 +541,10 @@ export default function DocumentsPage() {
   const [isError, setIsError] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [filterType, setFilterType] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterTag, setFilterTag] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("updatedAt_desc");
 
   async function loadDocuments() {
     setIsLoading(true);
@@ -574,6 +578,25 @@ export default function DocumentsPage() {
     loadDocuments();
   }
 
+  const allTags = Array.from(new Set(documents.flatMap((d) => d.tags)));
+
+  const filteredDocuments = documents
+    .filter((doc) => filterType === "all" || doc.type === filterType)
+    .filter((doc) => filterStatus === "all" || doc.status === filterStatus)
+    .filter((doc) => filterTag === "all" || doc.tags.includes(filterTag))
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "updatedAt_asc":
+          return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+        case "name_asc":
+          return a.name.localeCompare(b.name);
+        case "name_desc":
+          return b.name.localeCompare(a.name);
+        default:
+          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      }
+    });
+
   return (
     <div className="flex flex-col gap-6">
       {/* Upload dialog */}
@@ -593,6 +616,87 @@ export default function DocumentsPage() {
           Upload
         </Button>
       </div>
+
+      {/* ---- Filter & Sort bar ---- */}
+      {!isLoading && !isError && documents.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs font-medium">Type</label>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
+            >
+              <option value="all">All Types</option>
+              <option value="resume">Resume</option>
+              <option value="cover_letter">Cover Letter</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs font-medium">Status</label>
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
+            >
+              <option value="all">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Active">Active</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+
+          {allTags.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <label className="text-muted-foreground text-xs font-medium">Tag</label>
+              <select
+                value={filterTag}
+                onChange={(e) => setFilterTag(e.target.value)}
+                className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
+              >
+                <option value="all">All Tags</option>
+                {allTags.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <label className="text-muted-foreground text-xs font-medium">Sort By</label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
+            >
+              <option value="updatedAt_desc">Updated (Newest first)</option>
+              <option value="updatedAt_asc">Updated (Oldest first)</option>
+              <option value="name_asc">Name (A → Z)</option>
+              <option value="name_desc">Name (Z → A)</option>
+            </select>
+          </div>
+
+          {(filterType !== "all" ||
+            filterStatus !== "all" ||
+            filterTag !== "all" ||
+            sortBy !== "updatedAt_desc") && (
+            <button
+              onClick={() => {
+                setFilterType("all");
+                setFilterStatus("all");
+                setFilterTag("all");
+                setSortBy("updatedAt_desc");
+              }}
+              className="text-muted-foreground hover:text-foreground mt-4 text-xs underline underline-offset-2"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex items-center gap-2 py-8 text-sm">
@@ -615,90 +719,109 @@ export default function DocumentsPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {documents.map((doc) => {
-            const latestVersion = doc.versions[0];
-            const linkedJob = latestVersion?.jobDocumentLinks[0]?.job;
-            const isExpanded = expandedId === doc.id;
-            const versionCount = doc._count.versions;
+          {filteredDocuments.length === 0 ? (
+            <div className="bg-card ring-foreground/10 rounded-xl p-6 ring-1">
+              <p className="text-muted-foreground text-sm">
+                No documents match your current filters.{" "}
+                <button
+                  onClick={() => {
+                    setFilterType("all");
+                    setFilterStatus("all");
+                    setFilterTag("all");
+                    setSortBy("updatedAt_desc");
+                  }}
+                  className="underline underline-offset-2"
+                >
+                  Reset filters
+                </button>
+              </p>
+            </div>
+          ) : (
+            filteredDocuments.map((doc) => {
+              const latestVersion = doc.versions[0];
+              const linkedJob = latestVersion?.jobDocumentLinks[0]?.job;
+              const isExpanded = expandedId === doc.id;
+              const versionCount = doc._count.versions;
 
-            return (
-              <Card key={doc.id} className="shadow-sm">
-                <CardContent className="py-4">
-                  {/* ---- Header row ---- */}
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-                      <div className="flex flex-col gap-1">
-                        <span className="text-sm font-medium">{doc.name}</span>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium">
-                            {TYPE_LABELS[doc.type] ?? doc.type}
-                          </span>
-                          {latestVersion?.isAiGenerated && (
-                            <span className="border-border rounded border px-2 py-0.5 text-xs">
-                              AI Generated
+              return (
+                <Card key={doc.id} className="shadow-sm">
+                  <CardContent className="py-4">
+                    {/* ---- Header row ---- */}
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm font-medium">{doc.name}</span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium">
+                              {TYPE_LABELS[doc.type] ?? doc.type}
                             </span>
-                          )}
-                          {doc.status && (
-                            <span className="border-border rounded border px-2 py-0.5 text-xs">
-                              {doc.status}
-                            </span>
-                          )}
-                          {versionCount > 0 && (
-                            <span className="border-border text-muted-foreground flex items-center gap-1 rounded border px-2 py-0.5 text-xs">
-                              <History className="h-3 w-3" />
-                              {versionCount} {versionCount === 1 ? "version" : "versions"}
-                            </span>
-                          )}
-                          {doc.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs"
+                            {latestVersion?.isAiGenerated && (
+                              <span className="border-border rounded border px-2 py-0.5 text-xs">
+                                AI Generated
+                              </span>
+                            )}
+                            {doc.status && (
+                              <span className="border-border rounded border px-2 py-0.5 text-xs">
+                                {doc.status}
+                              </span>
+                            )}
+                            {versionCount > 0 && (
+                              <span className="border-border text-muted-foreground flex items-center gap-1 rounded border px-2 py-0.5 text-xs">
+                                <History className="h-3 w-3" />
+                                {versionCount} {versionCount === 1 ? "version" : "versions"}
+                              </span>
+                            )}
+                            {doc.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                          {/* Linked job — clickable */}
+                          {linkedJob && (
+                            <button
+                              onClick={() => router.push(`/jobs/${linkedJob.id}`)}
+                              className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs transition-colors"
                             >
-                              {tag}
-                            </span>
-                          ))}
+                              <ExternalLink className="h-3 w-3" />
+                              {linkedJob.title} at {linkedJob.company}
+                            </button>
+                          )}
                         </div>
-                        {/* Linked job — clickable */}
-                        {linkedJob && (
-                          <button
-                            onClick={() => router.push(`/jobs/${linkedJob.id}`)}
-                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs transition-colors"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            {linkedJob.title} at {linkedJob.company}
-                          </button>
-                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-muted-foreground text-xs">
+                          {formatDate(doc.createdAt)}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => setExpandedId(isExpanded ? null : doc.id)}
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-muted-foreground text-xs">
-                        {formatDate(doc.createdAt)}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0"
-                        onClick={() => setExpandedId(isExpanded ? null : doc.id)}
-                      >
-                        {isExpanded ? (
-                          <ChevronUp className="h-4 w-4" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* ---- Expanded: version history + content preview ---- */}
-                  {isExpanded && (
-                    <VersionHistoryPanel documentId={doc.id} initialVersion={latestVersion} />
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+                    {/* ---- Expanded: version history + content preview ---- */}
+                    {isExpanded && (
+                      <VersionHistoryPanel documentId={doc.id} initialVersion={latestVersion} />
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </div>
       )}
     </div>
