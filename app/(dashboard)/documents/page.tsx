@@ -6,9 +6,11 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Copy,
   Download,
   ExternalLink,
   History,
+  Pencil,
   Sparkles,
   Upload,
   X,
@@ -358,6 +360,113 @@ function UploadDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: 
 }
 
 // ---------------------------------------------------------------------------
+// RenameDialog
+// ---------------------------------------------------------------------------
+function RenameDialog({
+  documentId,
+  currentName,
+  onClose,
+  onSuccess,
+}: {
+  documentId: string;
+  currentName: string;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [name, setName] = useState(currentName);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit() {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Document name is required.");
+      return;
+    }
+    if (trimmed === currentName) {
+      onClose();
+      return;
+    }
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/documents/${documentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Rename failed. Please try again.");
+        return;
+      }
+      onSuccess();
+    } catch {
+      setError("Network error. Please check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-background w-full max-w-sm rounded-xl shadow-xl">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-base font-semibold">Rename Document</h2>
+          <button
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex flex-col gap-4 px-6 py-5">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium" htmlFor="rename-input">
+              New Name
+            </label>
+            <input
+              id="rename-input"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSubmit();
+                if (e.key === "Escape") onClose();
+              }}
+              autoFocus
+              className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none"
+            />
+          </div>
+          {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <div className="flex justify-end gap-2 border-t pt-1">
+            <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={handleSubmit} disabled={isSubmitting || !name.trim()}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Save"
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // VersionHistoryPanel
 // Fetches and displays all versions for a document. Lets the user click a
 // version to preview its content in the textarea below.
@@ -524,7 +633,7 @@ function VersionHistoryPanel({
         </>
       ) : selectedVersion?.storagePath ? (
         <p className="text-muted-foreground text-sm">
-          This version is a file upload — no text preview available.
+          This version is a file upload. No text preview available.
         </p>
       ) : null}
     </div>
@@ -545,6 +654,8 @@ export default function DocumentsPage() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterTag, setFilterTag] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("updatedAt_desc");
+  const [renamingDoc, setRenamingDoc] = useState<{ id: string; name: string } | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   async function loadDocuments() {
     setIsLoading(true);
@@ -578,6 +689,16 @@ export default function DocumentsPage() {
     loadDocuments();
   }
 
+  async function handleDuplicate(docId: string) {
+    setDuplicatingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}/duplicate`, { method: "POST" });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
+
   const allTags = Array.from(new Set(documents.flatMap((d) => d.tags)));
 
   const filteredDocuments = documents
@@ -604,6 +725,18 @@ export default function DocumentsPage() {
         <UploadDialog onClose={() => setShowUploadDialog(false)} onSuccess={handleUploadSuccess} />
       )}
 
+      {renamingDoc && (
+        <RenameDialog
+          documentId={renamingDoc.id}
+          currentName={renamingDoc.name}
+          onClose={() => setRenamingDoc(null)}
+          onSuccess={() => {
+            setRenamingDoc(null);
+            loadDocuments();
+          }}
+        />
+      )}
+
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Document Library</h1>
@@ -627,7 +760,7 @@ export default function DocumentsPage() {
               onChange={(e) => setFilterType(e.target.value)}
               className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
             >
-              <option value="all">All Types</option>
+              <option value="all">All </option>
               <option value="resume">Resume</option>
               <option value="cover_letter">Cover Letter</option>
             </select>
@@ -640,7 +773,7 @@ export default function DocumentsPage() {
               onChange={(e) => setFilterStatus(e.target.value)}
               className="border-input bg-background rounded-md border px-3 py-1.5 text-sm"
             >
-              <option value="all">All Statuses</option>
+              <option value="all">All</option>
               <option value="Draft">Draft</option>
               <option value="Active">Active</option>
               <option value="Archived">Archived</option>
@@ -798,6 +931,29 @@ export default function DocumentsPage() {
                         <span className="text-muted-foreground text-xs">
                           {formatDate(doc.createdAt)}
                         </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          title="Rename"
+                          onClick={() => setRenamingDoc({ id: doc.id, name: doc.name })}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          title="Duplicate"
+                          disabled={duplicatingId === doc.id}
+                          onClick={() => handleDuplicate(doc.id)}
+                        >
+                          {duplicatingId === doc.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
