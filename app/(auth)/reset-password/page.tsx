@@ -90,7 +90,7 @@ export default function ResetPasswordPage(): React.JSX.Element {
 
       <CardContent>
         <Form {...form}>
-          <div className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="password"
@@ -129,17 +129,11 @@ export default function ResetPasswordPage(): React.JSX.Element {
               )}
             />
 
-            <Button
-              type="button"
-              className="w-full"
-              size="lg"
-              disabled={isSubmitting}
-              onClick={form.handleSubmit(onSubmit)}
-            >
+            <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isSubmitting ? "Updating…" : "Update password"}
             </Button>
-          </div>
+          </form>
         </Form>
       </CardContent>
 

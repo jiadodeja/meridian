@@ -7,6 +7,35 @@ type DocumentStatus = "Draft" | "Active" | "Archived";
 const ALLOWED_STATUSES = ["Draft", "Active", "Archived"];
 
 // ---------------------------------------------------------------------------
+// DELETE /api/documents/[id]
+// Permanently deletes a document and all its versions.
+// ---------------------------------------------------------------------------
+export const DELETE = withHandler(
+  async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
+
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const existing = await prisma.document.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+
+    if (!existing) return NextResponse.json({ error: "Document not found." }, { status: 404 });
+    if (existing.userId !== user.id)
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+
+    await prisma.document.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
+  }
+);
+
+// ---------------------------------------------------------------------------
 // PATCH /api/documents/[id]
 // Renames a document. Body: { name: string }
 // Status: { document: { id, name, status, updatedAt } }

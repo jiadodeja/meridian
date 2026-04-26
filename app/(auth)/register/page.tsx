@@ -125,7 +125,7 @@ export default function RegisterPage(): React.JSX.Element {
 
       <CardContent>
         <Form {...form}>
-          <div className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {/* Name row */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -217,17 +217,11 @@ export default function RegisterPage(): React.JSX.Element {
               )}
             />
 
-            <Button
-              type="button"
-              className="w-full"
-              size="lg"
-              disabled={isSubmitting}
-              onClick={form.handleSubmit(onSubmit)}
-            >
+            <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isSubmitting ? "Creating account…" : "Create account"}
             </Button>
-          </div>
+          </form>
         </Form>
       </CardContent>
 

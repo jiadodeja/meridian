@@ -378,6 +378,9 @@ export default function JobDetailPage() {
           <TabsTrigger value="overview" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
             Overview
           </TabsTrigger>
+          <TabsTrigger value="activity" className="[&::after]:bg-foreground rounded-none px-4 pb-3">
+            Activity
+          </TabsTrigger>
           <TabsTrigger
             value="interviews"
             className="[&::after]:bg-foreground rounded-none px-4 pb-3"
@@ -675,7 +678,6 @@ export default function JobDetailPage() {
                 currentOutcomeAt={job.outcomeAt}
                 onOutcomeChange={handleOutcomeChange}
               />
-              <ActivityTimeline jobId={job.id} refreshKey={timelineRefreshKey} />
             </div>
           </div>
         </TabsContent>
@@ -778,6 +780,14 @@ export default function JobDetailPage() {
               initialNotes={job.companyResearchNotes}
             />
             <InterviewPrepNotesSection jobId={job.id} initialNotes={job.interviewPrepNotes} />
+          </div>
+        </TabsContent>
+        {/* ----------------------------------------------------------------- */}
+        {/* Tab 6 — Activity                                                   */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="activity">
+          <div className="max-w-2xl">
+            <ActivityTimeline jobId={job.id} refreshKey={timelineRefreshKey} />
           </div>
         </TabsContent>
       </Tabs>
