@@ -11,7 +11,17 @@ import { InterviewPrepNotesSection } from "@/components/interview-prep-notes-sec
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, Save, Download, Link2, Unlink2, X } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  Save,
+  Download,
+  Link2,
+  Unlink2,
+  X,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -784,6 +794,7 @@ interface SavedDoc {
   type: string;
   versionId: string;
   label: string;
+  status: string;
   content: string | null;
   isAiGenerated: boolean;
   createdAt: string;
@@ -792,6 +803,7 @@ interface SavedDoc {
 interface LibraryDocVersion {
   id: string;
   label: string;
+  status: string;
   content: string | null;
   storagePath: string | null;
   isAiGenerated: boolean;
@@ -804,6 +816,21 @@ interface LibraryDoc {
   type: string;
   status: string;
   versions: LibraryDocVersion[];
+}
+
+interface DocVersion {
+  id: string;
+  label: string;
+  status: string;
+  content: string | null;
+  isAiGenerated: boolean;
+  createdAt: string;
+}
+
+function versionStatusClass(status: string): string {
+  if (status === "Active") return "bg-green-100 text-green-700";
+  if (status === "Draft") return "bg-yellow-100 text-yellow-700";
+  return "bg-gray-100 text-gray-500";
 }
 
 function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
@@ -830,6 +857,12 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
   const [linkError, setLinkError] = useState<string | null>(null);
   const [unlinkError, setUnlinkError] = useState<string | null>(null);
   const [confirmUnlinkId, setConfirmUnlinkId] = useState<string | null>(null);
+
+  // S3-010: version history expansion
+  const [expandedDocId, setExpandedDocId] = useState<string | null>(null);
+  const [docVersions, setDocVersions] = useState<Record<string, DocVersion[]>>({});
+  const [loadingVersionsId, setLoadingVersionsId] = useState<string | null>(null);
+  const [switchingVersionId, setSwitchingVersionId] = useState<string | null>(null);
 
   const hasDescription = !!job.description;
 
@@ -953,6 +986,64 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
     }
   }
 
+  async function loadDocVersions(documentId: string) {
+    if (docVersions[documentId]) return; // already cached
+    setLoadingVersionsId(documentId);
+    try {
+      const res = await fetch(`/api/documents/${documentId}/versions`);
+      if (res.ok) {
+        const data = await res.json();
+        setDocVersions((prev) => ({ ...prev, [documentId]: data.versions }));
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setLoadingVersionsId(null);
+    }
+  }
+
+  function toggleVersionHistory(documentId: string) {
+    if (expandedDocId === documentId) {
+      setExpandedDocId(null);
+    } else {
+      setExpandedDocId(documentId);
+      loadDocVersions(documentId);
+    }
+  }
+
+  async function handleSwitchVersion(
+    currentVersionId: string,
+    newVersionId: string,
+    documentId: string
+  ) {
+    setSwitchingVersionId(newVersionId);
+    try {
+      const del = await fetch(`/api/jobs/${job.id}/documents/${currentVersionId}`, {
+        method: "DELETE",
+      });
+      if (!del.ok) return;
+      const link = await fetch(`/api/jobs/${job.id}/documents/link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentVersionId: newVersionId }),
+      });
+      if (link.ok) {
+        await loadSavedDocs();
+        // Clear cache so next expand re-fetches fresh
+        setDocVersions((prev) => {
+          const next = { ...prev };
+          delete next[documentId];
+          return next;
+        });
+        setExpandedDocId(null);
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setSwitchingVersionId(null);
+    }
+  }
+
   return (
     <>
       {/* Link from Library picker dialog */}
@@ -994,7 +1085,8 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                   {libraryDocs.map((doc) => {
                     const latestVersion = doc.versions[0];
                     if (!latestVersion) return null;
-                    const isAlreadyLinked = savedDocs.some((s) => s.versionId === latestVersion.id);
+                    // Check by documentId, not versionId — prevents linking multiple versions of same doc
+                    const isAlreadyLinked = savedDocs.some((s) => s.documentId === doc.id);
                     const isLinking = linkingId === latestVersion.id;
 
                     return (
@@ -1004,17 +1096,21 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{doc.name}</p>
-                          <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
-                            <span className="capitalize">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-muted-foreground text-xs capitalize">
                               {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
                             </span>
-                            <span>·</span>
-                            <span>{latestVersion.label}</span>
+                            <span className="text-muted-foreground text-xs">·</span>
+                            <span className="text-muted-foreground text-xs">
+                              {latestVersion.label}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-xs font-medium ${versionStatusClass(latestVersion.status)}`}
+                            >
+                              {latestVersion.status}
+                            </span>
                             {latestVersion.isAiGenerated && (
-                              <>
-                                <span>·</span>
-                                <span>AI</span>
-                              </>
+                              <span className="text-muted-foreground text-xs">AI</span>
                             )}
                           </div>
                         </div>
@@ -1078,7 +1174,7 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Linked Documents</CardTitle>
-                <Button size="sm" variant="outline" onClick={openLinkPicker}>
+                <Button size="sm" variant="default" onClick={openLinkPicker}>
                   <Link2 className="mr-1.5 h-3.5 w-3.5" />
                   Link from Library
                 </Button>
@@ -1105,21 +1201,26 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                   {savedDocs.map((doc) => {
                     const isConfirming = confirmUnlinkId === doc.versionId;
                     const isUnlinking = unlinkingId === doc.versionId;
-
                     return (
                       <div
                         key={doc.versionId}
                         className="bg-muted/50 rounded-md border p-3 transition-colors"
                       >
                         <div className="flex items-start justify-between gap-2">
+                          {/* Left: clickable doc info */}
                           <button
                             onClick={() => handleDocClick(doc)}
                             className="min-w-0 flex-1 text-left"
                           >
                             <p className="truncate text-sm font-medium">{doc.name}</p>
-                            <div className="mt-1 flex items-center gap-2">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <span className="bg-background rounded px-1.5 py-0.5 text-xs font-medium capitalize">
                                 {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-xs font-medium ${versionStatusClass(doc.status)}`}
+                              >
+                                {doc.status}
                               </span>
                               {doc.label && (
                                 <span className="text-muted-foreground text-xs">{doc.label}</span>
@@ -1139,11 +1240,26 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                             )}
                           </button>
 
+                          {/* Right: date + actions */}
                           <div className="flex shrink-0 flex-col items-end gap-1">
                             <span className="text-muted-foreground text-xs">
                               {new Date(doc.createdAt).toLocaleDateString()}
                             </span>
                             <div className="flex items-center gap-1">
+                              {/* Version history toggle */}
+                              <button
+                                onClick={() => toggleVersionHistory(doc.documentId)}
+                                title="View version history"
+                                className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
+                              >
+                                {loadingVersionsId === doc.documentId ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : expandedDocId === doc.documentId ? (
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                )}
+                              </button>
                               {doc.content && (
                                 <button
                                   onClick={(e) => handleDownload(e, doc)}
@@ -1163,7 +1279,7 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                                 <div className="flex items-center gap-1">
                                   <Button
                                     size="sm"
-                                    variant="destructive"
+                                    variant="destructive" //"outline -- grey color for confirm unlink"
                                     onClick={() => handleUnlink(doc.versionId)}
                                     disabled={isUnlinking}
                                     className="h-7 text-xs"
@@ -1185,7 +1301,7 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                               ) : (
                                 <Button
                                   size="sm"
-                                  variant="outline"
+                                  variant="default"
                                   onClick={() => setConfirmUnlinkId(doc.versionId)}
                                   disabled={isUnlinking}
                                   className="h-7 text-xs"
@@ -1197,6 +1313,73 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
                             </div>
                           </div>
                         </div>
+
+                        {/* Version history panel */}
+                        {expandedDocId === doc.documentId && (
+                          <div className="mt-3 border-t pt-3">
+                            <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+                              Version History
+                            </p>
+                            {loadingVersionsId === doc.documentId ? (
+                              <div className="flex items-center gap-2 text-xs">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span className="text-muted-foreground">Loading versions…</span>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col gap-1">
+                                {(docVersions[doc.documentId] ?? []).map((ver) => {
+                                  const isCurrent = ver.id === doc.versionId;
+                                  return (
+                                    <div
+                                      key={ver.id}
+                                      className="flex items-center justify-between gap-2 rounded py-1"
+                                    >
+                                      <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+                                        <span className="font-medium">{ver.label}</span>
+                                        <span
+                                          className={`rounded px-1.5 py-0.5 text-xs font-medium ${versionStatusClass(ver.status)}`}
+                                        >
+                                          {ver.status}
+                                        </span>
+                                        {ver.isAiGenerated && (
+                                          <span className="text-muted-foreground">AI</span>
+                                        )}
+                                        <span className="text-muted-foreground">
+                                          {new Date(ver.createdAt).toLocaleDateString()}
+                                        </span>
+                                      </div>
+                                      {isCurrent ? (
+                                        <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-600">
+                                          Current
+                                        </span>
+                                      ) : (
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          onClick={() =>
+                                            handleSwitchVersion(
+                                              doc.versionId,
+                                              ver.id,
+                                              doc.documentId
+                                            )
+                                          }
+                                          disabled={switchingVersionId === ver.id}
+                                          className="h-6 shrink-0 text-xs"
+                                        >
+                                          {switchingVersionId === ver.id ? (
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                          ) : (
+                                            "Use this"
+                                          )}
+                                        </Button>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
