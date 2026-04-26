@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { withHandler } from "@/lib/api";
 
+type DocumentStatus = "Draft" | "Active" | "Archived";
 const ALLOWED_STATUSES = ["Draft", "Active", "Archived"];
 
 // ---------------------------------------------------------------------------
@@ -48,7 +49,7 @@ export const PATCH = withHandler(
       where: { id },
       data: {
         ...(name ? { name } : {}),
-        ...(status ? { status } : {}),
+        ...(status ? { status: status as DocumentStatus } : {}),
       },
       select: { id: true, name: true, status: true, updatedAt: true },
     });
