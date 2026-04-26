@@ -17,7 +17,7 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="bg-card flex w-60 flex-col border-r">
+    <aside className="bg-card flex h-full w-60 flex-col border-r">
       {/* Wordmark */}
       <div className="flex h-16 items-center border-b px-5">
         <div className="flex flex-col">
