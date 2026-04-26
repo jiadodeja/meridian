@@ -11,7 +11,7 @@ import { InterviewPrepNotesSection } from "@/components/interview-prep-notes-sec
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, ArrowLeft, Save, Download } from "lucide-react";
+import { Loader2, ArrowLeft, Save, Download, Link2, Unlink2, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -783,9 +783,27 @@ interface SavedDoc {
   name: string;
   type: string;
   versionId: string;
+  label: string;
   content: string | null;
   isAiGenerated: boolean;
   createdAt: string;
+}
+
+interface LibraryDocVersion {
+  id: string;
+  label: string;
+  content: string | null;
+  storagePath: string | null;
+  isAiGenerated: boolean;
+  createdAt: string;
+}
+
+interface LibraryDoc {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  versions: LibraryDocVersion[];
 }
 
 function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
@@ -803,7 +821,29 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
     documentId?: string;
   } | null>(null);
 
+  // --- S3-009: link/unlink state ---
+  const [showLinkPicker, setShowLinkPicker] = useState(false);
+  const [libraryDocs, setLibraryDocs] = useState<LibraryDoc[]>([]);
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [unlinkingId, setUnlinkingId] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [unlinkError, setUnlinkError] = useState<string | null>(null);
+  const [confirmUnlinkId, setConfirmUnlinkId] = useState<string | null>(null);
+
   const hasDescription = !!job.description;
+
+  async function loadSavedDocs() {
+    try {
+      const res = await fetch(`/api/jobs/${job.id}/documents`);
+      if (res.ok) {
+        const data = await res.json();
+        setSavedDocs(data.documents);
+      }
+    } catch {
+      // non-fatal
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -821,6 +861,67 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
     }
     load();
   }, [job.id]);
+
+  async function openLinkPicker() {
+    setShowLinkPicker(true);
+    setIsLoadingLibrary(true);
+    try {
+      const res = await fetch("/api/documents");
+      if (res.ok) {
+        const data = await res.json();
+        // exclude Archived documents from the picker
+        setLibraryDocs((data.documents as LibraryDoc[]).filter((d) => d.status !== "Archived"));
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setIsLoadingLibrary(false);
+    }
+  }
+
+  async function handleLink(versionId: string) {
+    setLinkingId(versionId);
+    setLinkError(null);
+    try {
+      const res = await fetch(`/api/jobs/${job.id}/documents/link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentVersionId: versionId }),
+      });
+      if (res.ok) {
+        await loadSavedDocs();
+        setShowLinkPicker(false);
+      } else {
+        const json = await res.json();
+        setLinkError(json.error ?? "Failed to link document. Please try again.");
+      }
+    } catch {
+      setLinkError("Network error. Please check your connection.");
+    } finally {
+      setLinkingId(null);
+    }
+  }
+
+  async function handleUnlink(versionId: string) {
+    setUnlinkingId(versionId);
+    setUnlinkError(null);
+    setConfirmUnlinkId(null);
+    try {
+      const res = await fetch(`/api/jobs/${job.id}/documents/${versionId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setSavedDocs((prev) => prev.filter((d) => d.versionId !== versionId));
+      } else {
+        const json = await res.json();
+        setUnlinkError(json.error ?? "Failed to unlink. Please try again.");
+      }
+    } catch {
+      setUnlinkError("Network error. Please check your connection.");
+    } finally {
+      setUnlinkingId(null);
+    }
+  }
 
   function handleDocClick(doc: SavedDoc) {
     if (!doc.content) return;
@@ -853,100 +954,258 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* Left — generators */}
-      <div className="flex flex-col gap-6">
-        <ResumeGenerator
-          jobId={job.id}
-          jobTitle={job.title}
-          jobCompany={job.company}
-          hasProfile={hasProfile}
-          hasDescription={hasDescription}
-          savedDraft={resumeDraft}
-        />
-        <CoverLetterGenerator
-          jobId={job.id}
-          jobTitle={job.title}
-          jobCompany={job.company}
-          hasProfile={hasProfile}
-          hasDescription={hasDescription}
-          savedDraft={coverLetterDraft}
-        />
-      </div>
-
-      {/* Right — saved documents for this job */}
-      <div>
-        <Card className="shadow-sm">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-base">Saved Documents</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoadingDocs ? (
-              <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading…
+    <>
+      {/* Link from Library picker dialog */}
+      {showLinkPicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowLinkPicker(false);
+          }}
+        >
+          <div className="bg-background flex max-h-[80vh] w-full max-w-md flex-col rounded-xl shadow-xl">
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <div>
+                <h2 className="text-base font-semibold">Link from Library</h2>
+                <p className="text-muted-foreground text-xs">
+                  Select a document to link to this job application.
+                </p>
               </div>
-            ) : savedDocs.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                No documents saved for this job yet. Generate and save a resume or cover letter to
-                see it here.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {savedDocs.map((doc) => (
-                  <div
-                    key={doc.versionId}
-                    className="bg-muted/50 hover:bg-muted rounded-md border p-3 transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        onClick={() => handleDocClick(doc)}
-                        disabled={!doc.content}
-                        className="min-w-0 flex-1 text-left disabled:cursor-not-allowed disabled:opacity-50"
+              <button
+                onClick={() => setShowLinkPicker(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              {isLoadingLibrary ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-muted-foreground">Loading library…</span>
+                </div>
+              ) : libraryDocs.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  No documents in your library. Upload or generate one first.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {libraryDocs.map((doc) => {
+                    const latestVersion = doc.versions[0];
+                    if (!latestVersion) return null;
+                    const isAlreadyLinked = savedDocs.some((s) => s.versionId === latestVersion.id);
+                    const isLinking = linkingId === latestVersion.id;
+
+                    return (
+                      <div
+                        key={doc.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
                       >
-                        <p className="truncate text-sm font-medium">{doc.name}</p>
-                        <div className="mt-1 flex items-center gap-2">
-                          <span className="bg-background rounded px-1.5 py-0.5 text-xs font-medium capitalize">
-                            {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
-                          </span>
-                          {doc.isAiGenerated && (
-                            <span className="text-muted-foreground text-xs">AI</span>
-                          )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{doc.name}</p>
+                          <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
+                            <span className="capitalize">
+                              {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
+                            </span>
+                            <span>·</span>
+                            <span>{latestVersion.label}</span>
+                            {latestVersion.isAiGenerated && (
+                              <>
+                                <span>·</span>
+                                <span>AI</span>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        {doc.content && (
-                          <p className="text-muted-foreground mt-1.5 text-xs">
-                            Click to load into editor →
-                          </p>
-                        )}
-                      </button>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="text-muted-foreground text-xs">
-                          {new Date(doc.createdAt).toLocaleDateString()}
-                        </span>
-                        {doc.content && (
+                        <Button
+                          size="sm"
+                          variant={isAlreadyLinked ? "outline" : "default"}
+                          disabled={isAlreadyLinked || isLinking}
+                          onClick={() => handleLink(latestVersion.id)}
+                          className="shrink-0"
+                        >
+                          {isLinking ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : isAlreadyLinked ? (
+                            "Linked"
+                          ) : (
+                            <>
+                              <Link2 className="mr-1.5 h-3 w-3" />
+                              Link
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {linkError && (
+                <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {linkError}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Left — generators */}
+        <div className="flex flex-col gap-6">
+          <ResumeGenerator
+            jobId={job.id}
+            jobTitle={job.title}
+            jobCompany={job.company}
+            hasProfile={hasProfile}
+            hasDescription={hasDescription}
+            savedDraft={resumeDraft}
+          />
+          <CoverLetterGenerator
+            jobId={job.id}
+            jobTitle={job.title}
+            jobCompany={job.company}
+            hasProfile={hasProfile}
+            hasDescription={hasDescription}
+            savedDraft={coverLetterDraft}
+          />
+        </div>
+
+        {/* Right — saved documents for this job */}
+        <div>
+          <Card className="shadow-sm">
+            <CardHeader className="pb-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Linked Documents</CardTitle>
+                <Button size="sm" variant="outline" onClick={openLinkPicker}>
+                  <Link2 className="mr-1.5 h-3.5 w-3.5" />
+                  Link from Library
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoadingDocs ? (
+                <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading…
+                </div>
+              ) : savedDocs.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  No documents linked yet. Generate a resume or cover letter above, or link an
+                  existing document from your library.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {unlinkError && (
+                    <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {unlinkError}
+                    </p>
+                  )}
+                  {savedDocs.map((doc) => {
+                    const isConfirming = confirmUnlinkId === doc.versionId;
+                    const isUnlinking = unlinkingId === doc.versionId;
+
+                    return (
+                      <div
+                        key={doc.versionId}
+                        className="bg-muted/50 rounded-md border p-3 transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-2">
                           <button
-                            onClick={(e) => handleDownload(e, doc)}
-                            disabled={downloadingId === doc.versionId}
-                            title="Download as .txt"
-                            className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors disabled:opacity-40"
-                            aria-label={`Download ${doc.name}`}
+                            onClick={() => handleDocClick(doc)}
+                            className="min-w-0 flex-1 text-left"
                           >
-                            {downloadingId === doc.versionId ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <p className="truncate text-sm font-medium">{doc.name}</p>
+                            <div className="mt-1 flex items-center gap-2">
+                              <span className="bg-background rounded px-1.5 py-0.5 text-xs font-medium capitalize">
+                                {doc.type === "cover_letter" ? "Cover Letter" : "Resume"}
+                              </span>
+                              {doc.label && (
+                                <span className="text-muted-foreground text-xs">{doc.label}</span>
+                              )}
+                              {doc.isAiGenerated && (
+                                <span className="text-muted-foreground text-xs">AI</span>
+                              )}
+                            </div>
+                            {doc.content ? (
+                              <p className="text-muted-foreground mt-1.5 text-xs">
+                                Click to load into editor →
+                              </p>
                             ) : (
-                              <Download className="h-3.5 w-3.5" />
+                              <p className="text-muted-foreground mt-1.5 text-xs">
+                                File upload · no preview available
+                              </p>
                             )}
                           </button>
-                        )}
+
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span className="text-muted-foreground text-xs">
+                              {new Date(doc.createdAt).toLocaleDateString()}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {doc.content && (
+                                <button
+                                  onClick={(e) => handleDownload(e, doc)}
+                                  disabled={isUnlinking || downloadingId === doc.versionId}
+                                  title="Download as .txt"
+                                  className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors disabled:opacity-40"
+                                >
+                                  {downloadingId === doc.versionId ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Download className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                              )}
+                              {/* Unlink — two-step: first click asks, second confirms */}
+                              {isConfirming ? (
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    onClick={() => handleUnlink(doc.versionId)}
+                                    disabled={isUnlinking}
+                                    className="h-7 text-xs"
+                                  >
+                                    {isUnlinking ? (
+                                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Unlink2 className="mr-1 h-3 w-3" />
+                                    )}
+                                    Confirm Unlink
+                                  </Button>
+                                  <button
+                                    onClick={() => setConfirmUnlinkId(null)}
+                                    className="text-muted-foreground hover:text-foreground rounded px-1 py-0.5 text-xs"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setConfirmUnlinkId(doc.versionId)}
+                                  disabled={isUnlinking}
+                                  className="h-7 text-xs"
+                                >
+                                  <Unlink2 className="mr-1 h-3 w-3" />
+                                  Unlink
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
