@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Archive,
   FileText,
   Loader2,
   ChevronDown,
@@ -10,7 +11,8 @@ import {
   Download,
   ExternalLink,
   History,
-  Pencil,
+  Pencil, //edit or rename
+  RotateCcw, //restore or undo
   Sparkles,
   Upload,
   X,
@@ -360,44 +362,59 @@ function UploadDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: 
 }
 
 // ---------------------------------------------------------------------------
-// RenameDialog
+// EditDocumentDialog
+// Lets the user rename the document and change its status in one place.
 // ---------------------------------------------------------------------------
-function RenameDialog({
+function EditDocumentDialog({
   documentId,
   currentName,
+  currentStatus,
   onClose,
   onSuccess,
 }: {
   documentId: string;
   currentName: string;
+  currentStatus: string;
   onClose: () => void;
   onSuccess: () => void;
 }) {
   const [name, setName] = useState(currentName);
+  const [status, setStatus] = useState(currentStatus);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
-    const trimmed = name.trim();
-    if (!trimmed) {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       setError("Document name is required.");
       return;
     }
-    if (trimmed === currentName) {
+
+    const nameChanged = trimmedName !== currentName;
+    const statusChanged = status !== currentStatus;
+
+    if (!nameChanged && !statusChanged) {
       onClose();
       return;
     }
+
     setIsSubmitting(true);
     setError(null);
+
     try {
+      const body: Record<string, string> = {};
+      if (nameChanged) body.name = trimmedName;
+      if (statusChanged) body.status = status;
+
       const res = await fetch(`/api/documents/${documentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
+        body: JSON.stringify(body),
       });
+
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Rename failed. Please try again.");
+        setError(json.error ?? "Update failed. Please try again.");
         return;
       }
       onSuccess();
@@ -408,6 +425,12 @@ function RenameDialog({
     }
   }
 
+  const STATUS_OPTIONS = [
+    { value: "Draft", label: "Draft", desc: "Still being worked on" },
+    { value: "Active", label: "Active", desc: "Ready to use / current version" },
+    { value: "Archived", label: "Archived", desc: "Retired — kept for reference" },
+  ];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -417,7 +440,7 @@ function RenameDialog({
     >
       <div className="bg-background w-full max-w-sm rounded-xl shadow-xl">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-base font-semibold">Rename Document</h2>
+          <h2 className="text-base font-semibold">Edit Document</h2>
           <button
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors"
@@ -426,25 +449,56 @@ function RenameDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex flex-col gap-4 px-6 py-5">
+
+        <div className="flex flex-col gap-5 px-6 py-5">
+          {/* Name */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium" htmlFor="rename-input">
-              New Name
+            <label className="text-sm font-medium" htmlFor="edit-name">
+              Name
             </label>
             <input
-              id="rename-input"
+              id="edit-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleSubmit();
                 if (e.key === "Escape") onClose();
               }}
               autoFocus
               className="border-input bg-background focus-visible:ring-ring rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none"
             />
           </div>
+
+          {/* Status */}
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium">Status</label>
+            {STATUS_OPTIONS.map((opt) => (
+              <label
+                key={opt.value}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+                  status === opt.value
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="doc-status"
+                  value={opt.value}
+                  checked={status === opt.value}
+                  onChange={() => setStatus(opt.value)}
+                  className="accent-primary"
+                />
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">{opt.label}</span>
+                  <span className="text-muted-foreground text-xs">{opt.desc}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+
           {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
           <div className="flex justify-end gap-2 border-t pt-1">
             <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
               Cancel
@@ -579,6 +633,19 @@ function VersionHistoryPanel({
                       Latest
                     </span>
                   )}
+                  {v.status && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        v.status === "Draft"
+                          ? "bg-muted text-muted-foreground"
+                          : v.status === "Active"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-500"
+                      }`}
+                    >
+                      {v.status}
+                    </span>
+                  )}
                   {v.isAiGenerated && <Sparkles className="text-muted-foreground h-3 w-3" />}
                 </div>
                 {linkedJob && (
@@ -654,8 +721,13 @@ export default function DocumentsPage() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterTag, setFilterTag] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("updatedAt_desc");
-  const [renamingDoc, setRenamingDoc] = useState<{ id: string; name: string } | null>(null);
+  const [renamingDoc, setRenamingDoc] = useState<{
+    id: string;
+    name: string;
+    status: string;
+  } | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
 
   async function loadDocuments() {
     setIsLoading(true);
@@ -699,8 +771,49 @@ export default function DocumentsPage() {
     }
   }
 
-  const allTags = Array.from(new Set(documents.flatMap((d) => d.tags)));
+  async function handleArchive(docId: string) {
+    setArchivingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Archived" }),
+      });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setArchivingId(null);
+    }
+  }
 
+  async function handleRestore(docId: string) {
+    setArchivingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Draft" }),
+      });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setArchivingId(null);
+    }
+  }
+
+  async function handleStatusChange(docId: string, newStatus: string) {
+    setArchivingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setArchivingId(null);
+    }
+  }
+
+  const allTags = Array.from(new Set(documents.flatMap((d) => d.tags)));
   const filteredDocuments = documents
     .filter((doc) => filterType === "all" || doc.type === filterType)
     .filter((doc) => filterStatus === "all" || doc.status === filterStatus)
@@ -726,9 +839,10 @@ export default function DocumentsPage() {
       )}
 
       {renamingDoc && (
-        <RenameDialog
+        <EditDocumentDialog
           documentId={renamingDoc.id}
           currentName={renamingDoc.name}
+          currentStatus={renamingDoc.status}
           onClose={() => setRenamingDoc(null)}
           onSuccess={() => {
             setRenamingDoc(null);
@@ -877,7 +991,10 @@ export default function DocumentsPage() {
               const versionCount = doc._count.versions;
 
               return (
-                <Card key={doc.id} className="shadow-sm">
+                <Card
+                  key={doc.id}
+                  className={`shadow-sm transition-opacity ${doc.status === "Archived" ? "opacity-60" : ""}`}
+                >
                   <CardContent className="py-4">
                     {/* ---- Header row ---- */}
                     <div className="flex items-start justify-between gap-4">
@@ -895,7 +1012,15 @@ export default function DocumentsPage() {
                               </span>
                             )}
                             {doc.status && (
-                              <span className="border-border rounded border px-2 py-0.5 text-xs">
+                              <span
+                                className={`rounded border px-2 py-0.5 text-xs font-medium ${
+                                  doc.status === "Archived"
+                                    ? "border-gray-300 bg-gray-100 text-gray-500"
+                                    : doc.status === "Active"
+                                      ? "border-green-300 bg-green-50 text-green-700"
+                                      : "border-border text-muted-foreground"
+                                }`}
+                              >
                                 {doc.status}
                               </span>
                             )}
@@ -931,15 +1056,19 @@ export default function DocumentsPage() {
                         <span className="text-muted-foreground text-xs">
                           {formatDate(doc.createdAt)}
                         </span>
+                        {/* Pencil → opens Edit dialog (rename + status) */}
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-7 w-7 p-0"
-                          title="Rename"
-                          onClick={() => setRenamingDoc({ id: doc.id, name: doc.name })}
+                          title="Edit name and status"
+                          onClick={() =>
+                            setRenamingDoc({ id: doc.id, name: doc.name, status: doc.status })
+                          }
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
+                        {/* Duplicate */}
                         <Button
                           variant="ghost"
                           size="sm"
@@ -954,6 +1083,29 @@ export default function DocumentsPage() {
                             <Copy className="h-3.5 w-3.5" />
                           )}
                         </Button>
+                        {/* Quick Archive / Restore */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          title={doc.status === "Archived" ? "Restore to Draft" : "Archive"}
+                          disabled={archivingId === doc.id}
+                          onClick={() =>
+                            doc.status === "Archived"
+                              ? handleRestore(doc.id)
+                              : handleArchive(doc.id)
+                          }
+                        >
+                          {archivingId === doc.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : doc.status === "Archived" ? (
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+
+                        {/* Expand / Collapse */}
                         <Button
                           variant="ghost"
                           size="sm"
