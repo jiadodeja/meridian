@@ -32,10 +32,7 @@ export const POST = withHandler(
         versions: {
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: {
-            content: true,
-            storagePath: true,
-          },
+          select: { content: true, storagePath: true },
         },
       },
     });
