@@ -116,10 +116,10 @@ Both `.env` and `.env.local` must contain the same database variables. `.env` is
 Supabase provides two connection strings and both are required:
 
 ```env
-# Runtime queries — Transaction pooler via PgBouncer, port 6543
+# Runtime queries - Transaction pooler via PgBouncer, port 6543
 DATABASE_URL="postgresql://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres?pgbouncer=true&schema=public"
 
-# Migrations only — Direct connection, port 5432
+# Migrations only - Direct connection, port 5432
 DIRECT_URL="postgresql://postgres:[password]@db.[project-ref].supabase.com:5432/postgres?schema=public"
 ```
 
@@ -173,7 +173,7 @@ pnpm db:studio        # Open Prisma Studio GUI to browse your database
 ats/
 ├── app/                  # Next.js App Router pages and layouts
 ├── prisma/
-│   └── schema.prisma     # Database schema — all domain models defined here
+│   └── schema.prisma     # Database schema - all domain models defined here
 ├── public/               # Static assets
 ├── .env.example          # Environment variable template (safe to commit)
 ├── .husky/
