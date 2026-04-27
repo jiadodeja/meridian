@@ -251,3 +251,68 @@ Recommended branch workflow:
 **Husky hooks not running**
 
 - Run `pnpm prepare` once to initialize husky after cloning
+
+---
+
+## Production Database (S3-016)
+
+The production database is a Supabase PostgreSQL project. The schema and all migrations are managed through Prisma.
+
+### Applying migrations to production
+
+When a new migration is merged to main, it needs to be applied to the production Supabase project:
+
+1. Make sure your `.env` file has `DIRECT_URL` pointing at the **production** Supabase project (not your local dev project)
+2. Run:
+   ```bash
+   pnpm db:migrate
+   ```
+3. To verify it worked, go to the Supabase dashboard → SQL Editor and run:
+   ```sql
+   SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY finished_at DESC LIMIT 5;
+   ```
+   You should see the new migration listed with a `finished_at` timestamp.
+
+> **Tip:** After applying migrations, switch `DIRECT_URL` back to your dev project so you don't accidentally run future migrations against production.
+
+### Rollback strategy
+
+Prisma does not support automatic rollbacks. If a migration causes a problem in production:
+
+1. **Before any migration**, take a manual backup: Supabase Dashboard → Database → Backups → Create backup
+2. If something goes wrong after migrating, write a new migration that reverses the change (e.g. if you added a column, write one that drops it) and run `pnpm db:migrate` again
+3. If the data is corrupted and a reverse migration won't help, restore from the backup taken in step 1 via the Supabase dashboard
+
+---
+
+## Deployment (S3-017)
+
+The app is deployed to [Vercel](https://vercel.com) and connected to this GitHub repository.
+
+### How deployment works
+
+- Every merge to the `main` branch automatically triggers a new production deployment on Vercel
+- Vercel builds the app, runs checks, and only promotes the deployment to production if the build succeeds
+- You can monitor deployment status and history in the Vercel dashboard
+
+### CI pipeline
+
+Before code reaches `main`, the GitHub Actions CI pipeline runs automatically on every push and pull request. It checks:
+
+1. Dependencies install cleanly
+2. Prisma client generates without errors
+3. Code is formatted correctly
+4. No ESLint errors
+5. No TypeScript errors
+6. Production build succeeds
+7. All unit tests pass
+
+If any of these steps fail, the CI check is marked as failed and the pull request should not be merged until it's fixed.
+
+### Deploying a change
+
+1. Create a feature branch and make your changes
+2. Open a pull request — CI runs automatically
+3. Fix any CI failures
+4. Merge to `main` — Vercel deploys automatically
+5. Check the Vercel dashboard to confirm the deployment succeeded
