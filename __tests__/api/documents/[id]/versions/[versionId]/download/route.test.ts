@@ -280,6 +280,28 @@ describe("GET /api/documents/[id]/versions/[versionId]/download", () => {
     expect(json.filename).toBe("Senior Engineer Cover Letter.txt");
   });
 
+  it("storagePath takes priority over content when a version has both", async () => {
+    authenticatedUser();
+    mockVersionFindUnique.mockResolvedValue({
+      id: VERSION_ID,
+      content: "Also has text content",
+      storagePath: `${USER_ID}/${DOCUMENT_ID}/resume.pdf`,
+      document: { id: DOCUMENT_ID, userId: USER_ID, name: "My Resume" },
+    });
+    mockCreateSignedUrl.mockResolvedValue({
+      data: { signedUrl: "https://storage.example.com/signed" },
+      error: null,
+    });
+
+    const res = await GET(makeRequest(), makeParams());
+    const json = await res.json();
+
+    // Must return a signed URL, not the text content
+    expect(json.type).toBe("url");
+    expect(json.url).toBeDefined();
+    expect(json.content).toBeUndefined();
+  });
+
   // ---- DB query ------------------------------------------------------------
 
   it("looks up version by versionId and selects storagePath, content, and document ownership", async () => {

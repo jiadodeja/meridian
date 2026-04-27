@@ -458,4 +458,44 @@ describe("POST /api/documents", () => {
     expect(mockDocumentDelete).toHaveBeenCalledWith({ where: { id: "doc-fail" } });
     expect(mockDocumentVersionCreate).not.toHaveBeenCalled();
   });
+
+  it("rolls back storage object AND document record when version creation fails", async () => {
+    authenticatedUser();
+
+    const mockStorageRemoveInner = jest.fn().mockResolvedValue({ error: null });
+    const { createClient } = jest.requireMock("@supabase/supabase-js") as {
+      createClient: jest.Mock;
+    };
+    createClient.mockReturnValue({
+      storage: {
+        from: jest.fn(() => ({
+          upload: mockStorageUpload,
+          remove: mockStorageRemoveInner,
+        })),
+      },
+    });
+
+    const docId = "doc-ver-fail";
+    mockDocumentCreate.mockResolvedValue({ id: docId });
+    mockDocumentDelete.mockResolvedValue({ id: docId });
+    mockStorageUpload.mockResolvedValue({ error: null });
+    mockDocumentVersionCreate.mockRejectedValue(new Error("DB write failed"));
+
+    const req = makeMultipartRequest({
+      file: makePdfFile("resume.pdf"),
+      name: "Resume",
+      type: "resume",
+    });
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(json.error).toMatch(/failed to save document version/i);
+    // Storage object should be removed
+    expect(mockStorageRemoveInner).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.stringContaining(docId)])
+    );
+    // Document record should be deleted
+    expect(mockDocumentDelete).toHaveBeenCalledWith({ where: { id: docId } });
+  });
 });

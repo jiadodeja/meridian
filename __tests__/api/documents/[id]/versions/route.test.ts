@@ -386,4 +386,78 @@ describe("POST /api/documents/[id]/versions", () => {
     expect(mockJobFindFirst).not.toHaveBeenCalled();
     expect(mockJobDocumentLinkCreate).not.toHaveBeenCalled();
   });
+
+  it("auto-labels first version as v1 when document has no existing versions (count=0)", async () => {
+    authenticatedUser();
+    mockDocumentFindUnique.mockResolvedValue({ userId: USER_ID, _count: { versions: 0 } });
+    mockDocumentVersionCreate.mockResolvedValue({
+      id: "ver-1",
+      label: "v1",
+      status: "Draft",
+      content: "text",
+      isAiGenerated: true,
+      createdAt: new Date(),
+    });
+
+    await POST(makePostRequest({ content: "text" }), makeParams());
+
+    expect(mockDocumentVersionCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ label: "v1" }) })
+    );
+  });
+
+  it("treats whitespace-only label as absent and auto-labels instead", async () => {
+    authenticatedUser();
+    mockDocumentFindUnique.mockResolvedValue({ userId: USER_ID, _count: { versions: 2 } });
+    mockDocumentVersionCreate.mockResolvedValue({
+      id: "ver-3",
+      label: "v3",
+      status: "Draft",
+      content: "text",
+      isAiGenerated: true,
+      createdAt: new Date(),
+    });
+
+    await POST(makePostRequest({ content: "text", label: "   " }), makeParams());
+
+    expect(mockDocumentVersionCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ label: "v3" }) })
+    );
+  });
+
+  it("returns 500 when the transaction throws", async () => {
+    authenticatedUser();
+    mockDocumentFindUnique.mockResolvedValue({ userId: USER_ID, _count: { versions: 1 } });
+    mockTransaction.mockRejectedValue(new Error("DB connection lost"));
+
+    const res = await POST(makePostRequest({ content: "text" }), makeParams());
+    const json = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(json.error).toMatch(/failed to save version/i);
+  });
+
+  it("job link query includes authenticated user's ID — not a hardcoded filter", async () => {
+    authenticatedUser(USER_ID);
+    mockDocumentFindUnique.mockResolvedValue({ userId: USER_ID, _count: { versions: 1 } });
+    mockDocumentVersionCreate.mockResolvedValue({
+      id: "ver-2",
+      label: "v2",
+      status: "Draft",
+      content: "text",
+      isAiGenerated: true,
+      createdAt: new Date(),
+    });
+    mockJobFindFirst.mockResolvedValue({ id: JOB_ID });
+
+    await POST(makePostRequest({ content: "text", jobId: JOB_ID }), makeParams());
+
+    expect(mockJobFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: JOB_ID, userId: USER_ID } })
+    );
+    // Must NOT be called without the userId filter
+    expect(mockJobFindFirst).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: JOB_ID } })
+    );
+  });
 });
