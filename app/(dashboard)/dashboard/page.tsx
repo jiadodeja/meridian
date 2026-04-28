@@ -722,12 +722,12 @@ export default function DashboardPage() {
                   /* --- VIEW MODE --- */
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h3
-                        className="cursor-pointer truncate font-semibold hover:underline"
+                      <h2
+                        className="cursor-pointer truncate text-base font-semibold hover:underline"
                         onClick={() => router.push(`/jobs/${job.id}`)}
                       >
                         {job.title}
-                      </h3>
+                      </h2>
                       <StageSelector
                         jobId={job.id}
                         currentStage={job.stage}

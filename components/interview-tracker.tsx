@@ -313,10 +313,20 @@ export function InterviewTracker({ jobId }: InterviewTrackerProps) {
                       )}
                     </div>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => startEdit(interview)}>
+                      <Button
+                        aria-label="Edit interview"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => startEdit(interview)}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(interview.id)}>
+                      <Button
+                        aria-label="Delete interview"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(interview.id)}
+                      >
                         <Trash2 className="h-3.5 w-3.5 text-red-500" />
                       </Button>
                     </div>

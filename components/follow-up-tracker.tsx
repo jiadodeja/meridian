@@ -383,10 +383,20 @@ export function FollowUpTracker({ jobId }: FollowUpTrackerProps) {
 
                     {/* Edit / Delete */}
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => startEdit(followUp)}>
+                      <Button
+                        aria-label="Edit follow-up"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => startEdit(followUp)}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(followUp.id)}>
+                      <Button
+                        aria-label="Delete follow-up"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(followUp.id)}
+                      >
                         <Trash2 className="h-3.5 w-3.5 text-red-500" />
                       </Button>
                     </div>

@@ -78,6 +78,7 @@ export default function JobControls({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0 text-xs font-medium">Stage</span>
           <select
+            aria-label="Filter by stage"
             className={SELECT_CLASS}
             value={filter.stage}
             onChange={(e) => onFilterChange({ ...filter, stage: e.target.value as StageFilter })}
@@ -106,6 +107,7 @@ export default function JobControls({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0 text-xs font-medium">Deadline</span>
           <select
+            aria-label="Filter by deadline"
             className={SELECT_CLASS}
             value={filter.deadlineFilter}
             onChange={(e) =>
@@ -124,6 +126,7 @@ export default function JobControls({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0 text-xs font-medium">Sort</span>
           <select
+            aria-label="Sort by"
             className={SELECT_CLASS}
             value={sort.field}
             onChange={(e) => onSortChange({ ...sort, field: e.target.value as SortField })}
