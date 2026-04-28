@@ -409,7 +409,7 @@ export default function JobDetailPage() {
             <div className="lg:col-span-1">
               <Card className="shadow-sm">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-base">Overview</CardTitle>
+                  <h2 className="text-base leading-none font-semibold tracking-tight">Overview</h2>
                 </CardHeader>
                 <CardContent>
                   <Form {...overviewForm}>
@@ -468,6 +468,7 @@ export default function JobDetailPage() {
                             <FormLabel>Stage</FormLabel>
                             <FormControl>
                               <select
+                                aria-label="Stage"
                                 className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
                                 value={field.value}
                                 onChange={field.onChange}
@@ -493,6 +494,7 @@ export default function JobDetailPage() {
                             <FormLabel>Source</FormLabel>
                             <FormControl>
                               <select
+                                aria-label="Source"
                                 className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
                                 value={field.value ?? ""}
                                 onChange={field.onChange}
@@ -519,6 +521,7 @@ export default function JobDetailPage() {
                             <FormLabel>Experience Level</FormLabel>
                             <FormControl>
                               <select
+                                aria-label="Experience Level"
                                 className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
                                 value={field.value ?? ""}
                                 onChange={field.onChange}
@@ -591,6 +594,7 @@ export default function JobDetailPage() {
                               <FormControl>
                                 <input
                                   type="checkbox"
+                                  aria-label="Priority"
                                   className="h-4 w-4"
                                   checked={field.value}
                                   onChange={field.onChange}
@@ -608,6 +612,7 @@ export default function JobDetailPage() {
                               <FormControl>
                                 <input
                                   type="checkbox"
+                                  aria-label="Remote"
                                   className="h-4 w-4"
                                   checked={field.value}
                                   onChange={field.onChange}
@@ -1074,6 +1079,7 @@ function DocumentsTab({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
               </div>
               <button
                 onClick={() => setShowLinkPicker(false)}
+                aria-label="Close"
                 className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="h-4 w-4" />
