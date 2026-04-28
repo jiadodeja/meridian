@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Archive,
   FileText,
   Loader2,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   History,
   Pencil,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -726,6 +728,7 @@ export default function DocumentsPage() {
     status: string;
   } | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -768,6 +771,34 @@ export default function DocumentsPage() {
       if (res.ok) await loadDocuments();
     } finally {
       setDuplicatingId(null);
+    }
+  }
+
+  async function handleArchive(docId: string) {
+    setArchivingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Archived" }),
+      });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setArchivingId(null);
+    }
+  }
+
+  async function handleRestore(docId: string) {
+    setArchivingId(docId);
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Draft" }),
+      });
+      if (res.ok) await loadDocuments();
+    } finally {
+      setArchivingId(null);
     }
   }
 
@@ -1049,6 +1080,27 @@ export default function DocumentsPage() {
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+                        {/* Archive / Restore */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          title={doc.status === "Archived" ? "Restore to Draft" : "Archive"}
+                          disabled={archivingId === doc.id}
+                          onClick={() =>
+                            doc.status === "Archived"
+                              ? handleRestore(doc.id)
+                              : handleArchive(doc.id)
+                          }
+                        >
+                          {archivingId === doc.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : doc.status === "Archived" ? (
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
                           )}
                         </Button>
                         {/* Delete — inline confirmation */}
