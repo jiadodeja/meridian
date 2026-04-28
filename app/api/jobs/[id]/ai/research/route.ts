@@ -63,7 +63,7 @@ export const POST = withHandler(
 
     try {
       const { text } = await generateText({
-        model: google(process.env.GEMINI_MODEL ?? "gemini-1.5-flash"),
+        model: google(process.env.GEMINI_MODEL ?? "gemini-2.5-flash"),
         prompt: filledPrompt,
         maxTokens: 1500,
       });
