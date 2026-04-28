@@ -1,4 +1,4 @@
-# ATS for Candidates
+# Meridian
 
 A candidate-facing Applicant Tracking System (ATS) built as a CS 490 Capstone Project.
 
@@ -287,7 +287,7 @@ Prisma does not support automatic rollbacks. If a migration causes a problem in 
 
 ## Deployment (S3-017)
 
-The app is deployed to [Vercel](https://vercel.com) and connected to this GitHub repository.
+The app is deployed to [Vercel](https://meridian-1159.vercel.app) and connected to this GitHub repository.
 
 ### How deployment works
 
@@ -312,7 +312,37 @@ If any of these steps fail, the CI check is marked as failed and the pull reques
 ### Deploying a change
 
 1. Create a feature branch and make your changes
-2. Open a pull request — CI runs automatically
-3. Fix any CI failures
-4. Merge to `main` — Vercel deploys automatically
+2. Open a pull request. CI runs automatically.
+3. Fix any CI failures.
+4. Merge to `main`. Vercel deploys automatically.
 5. Check the Vercel dashboard to confirm the deployment succeeded
+
+---
+
+## Demo Checklist (S3-022)
+
+Run through this list before every demo or presentation to make sure everything is working.
+
+### Before the demo
+
+1. Make sure the latest code is deployed on Vercel
+2. Make sure all migrations have been applied to the production database (see Production Database section above)
+3. Open the app in a browser and log in
+4. Check that there are no error messages or blank pages
+
+### Smoke test
+
+Walk through these steps in order. If any step fails, fix it before the demo.
+
+1. Go to the home page and log in with a test account
+2. Create a new job application on the dashboard
+3. Change the job stage using the stage selector
+4. Open the job detail page by clicking the job title
+5. Fill in the job description and save it
+6. Go to the Documents tab and generate a resume
+7. Go to the Document Library page and confirm the resume appears there
+8. Link the resume back to the job from the Documents tab
+9. Go to the Research and Prep tab and generate company research
+10. Go back to the dashboard and confirm the stat cards show the correct counts
+
+If all 10 steps work without errors, the app is ready for the demo.
