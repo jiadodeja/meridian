@@ -105,6 +105,30 @@ describe("StageSelector", () => {
     });
   });
 
+  it("keeps saving until an async onStageChange callback resolves", async () => {
+    const user = userEvent.setup();
+    mockPatchSuccess("Offer");
+    let resolveStageChange!: () => void;
+    const asyncOnStageChange = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveStageChange = resolve;
+        })
+    );
+    render(
+      <StageSelector jobId="job-1" currentStage="Interview" onStageChange={asyncOnStageChange} />
+    );
+
+    await user.selectOptions(screen.getByRole("combobox"), "Offer");
+
+    expect(screen.getByRole("combobox")).toBeDisabled();
+    resolveStageChange();
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox")).not.toBeDisabled();
+    });
+  });
+
   it("does NOT call onStageChange on API failure", async () => {
     const user = userEvent.setup();
     mockPatchFailure();
