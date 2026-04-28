@@ -73,7 +73,7 @@ export const POST = withHandler(
     // 5. Call Google Generative AI
     try {
       const { text } = await generateText({
-        model: google("gemini-2.0-flash"),
+        model: google(process.env.GEMINI_MODEL ?? "gemini-2.5-flash"),
         prompt: filledPrompt,
         maxTokens: 4000,
       });
