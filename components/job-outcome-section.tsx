@@ -302,6 +302,7 @@ export function JobOutcomeSection({
             variant="ghost"
             size="sm"
             className="h-7 w-7 p-0"
+            aria-label={isCollapsed ? "Expand job outcome" : "Collapse job outcome"}
             onClick={() => setIsCollapsed((prev) => !prev)}
           >
             {isCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
