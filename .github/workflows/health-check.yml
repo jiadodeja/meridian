@@ -15,7 +15,7 @@ jobs:
 
       - name: Check production URL
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://meridian-1159.vercel.app)
+          STATUS=$(curl -s -L -o /dev/null -w "%{http_code}" https://meridian-1159.vercel.app)
           echo "HTTP status: $STATUS"
           if [ "$STATUS" != "200" ]; then
             echo "Health check failed — expected 200, got $STATUS"
