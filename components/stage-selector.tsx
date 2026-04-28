@@ -76,7 +76,7 @@ interface UpdatedJob {
 interface StageSelectorProps {
   jobId: string;
   currentStage: string;
-  onStageChange: (updatedJob: UpdatedJob) => void;
+  onStageChange: (updatedJob: UpdatedJob) => void | Promise<void>;
 }
 
 export function StageSelector({ jobId, currentStage, onStageChange }: StageSelectorProps) {
@@ -96,7 +96,7 @@ export function StageSelector({ jobId, currentStage, onStageChange }: StageSelec
         toast.error(data.error ?? "Failed to update stage.");
         return;
       }
-      onStageChange(data.job);
+      await onStageChange(data.job);
       toast.success(`Stage updated to ${newStage}.`);
     } catch {
       toast.error("Unable to reach the server.");

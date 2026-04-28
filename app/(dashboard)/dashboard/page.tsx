@@ -37,6 +37,7 @@ import JobControls, {
   type SortField,
   type StageFilter,
 } from "@/components/job-controls";
+import type { DashboardAnalytics } from "@/lib/dashboard-analytics";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,6 +67,15 @@ const createJobSchema = z.object({
 });
 
 type CreateJobFormValues = z.infer<typeof createJobSchema>;
+
+const stageRingColors: Record<Stage, { color: string; trackColor: string }> = {
+  Interested: { color: "#1d4ed8", trackColor: "#bfdbfe" },
+  Applied: { color: "#a16207", trackColor: "#fef08a" },
+  Interview: { color: "#7e22ce", trackColor: "#e9d5ff" },
+  Offer: { color: "#15803d", trackColor: "#bbf7d0" },
+  Rejected: { color: "#b91c1c", trackColor: "#fecaca" },
+  Archived: { color: "#4b5563", trackColor: "#e5e7eb" },
+};
 
 // ---------------------------------------------------------------------------
 // GaugeRing — single SVG ring showing a percentage 0–100
@@ -118,6 +128,7 @@ function GaugeRing({
 export default function DashboardPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -155,18 +166,33 @@ export default function DashboardPage() {
     },
   });
 
+  async function refreshAnalytics() {
+    const res = await fetch("/api/jobs/analytics");
+    if (!res.ok) return;
+    const data = await res.json();
+    setAnalytics(data.analytics ?? null);
+  }
+
   // Load jobs on mount
   useEffect(() => {
     async function loadJobs() {
       try {
-        const res = await fetch("/api/jobs");
-        if (res.status === 401) {
+        const [jobsRes, analyticsRes] = await Promise.all([
+          fetch("/api/jobs"),
+          fetch("/api/jobs/analytics"),
+        ]);
+        if (jobsRes.status === 401 || analyticsRes.status === 401) {
           router.push("/login");
           return;
         }
-        if (!res.ok) return;
-        const data = await res.json();
-        setJobs(data.jobs ?? []);
+        if (jobsRes.ok) {
+          const data = await jobsRes.json();
+          setJobs(data.jobs ?? []);
+        }
+        if (analyticsRes.ok) {
+          const data = await analyticsRes.json();
+          setAnalytics(data.analytics ?? null);
+        }
       } catch {
         // Non-fatal
       } finally {
@@ -191,6 +217,7 @@ export default function DashboardPage() {
         return;
       }
       setJobs((prev) => [data.job, ...prev]);
+      await refreshAnalytics();
       form.reset();
       setShowForm(false);
       toast.success("Job added.");
@@ -245,6 +272,7 @@ export default function DashboardPage() {
         return;
       }
       setJobs((prev) => prev.filter((j) => j.id !== jobId));
+      await refreshAnalytics();
       setConfirmDeleteId(null);
       toast.success("Job deleted.");
     } catch {
@@ -297,6 +325,7 @@ export default function DashboardPage() {
         return;
       }
       setJobs((prev) => prev.map((j) => (j.id === jobId ? data.job : j)));
+      await refreshAnalytics();
       setEditingJobId(null);
       toast.success("Job updated.");
     } catch {
@@ -453,6 +482,47 @@ export default function DashboardPage() {
           <p className="mt-2 text-xs font-medium text-red-700">Rejection rate</p>
         </div>
       </div>
+
+      {analytics && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {analytics.stageConversion.map((metric) => {
+            const stage = metric.toStage as Stage;
+            const c = stageCardColors[stage];
+            const ring = stageRingColors[stage];
+            return (
+              <div
+                key={`${metric.fromStage}-${metric.toStage}`}
+                className={`flex flex-col items-center justify-center rounded-lg p-4 ${c.card}`}
+              >
+                <div className="relative">
+                  <GaugeRing value={metric.rate} color={ring.color} trackColor={ring.trackColor} />
+                  <div className={`absolute inset-0 flex items-center justify-center ${c.value}`}>
+                    <span className="text-sm font-medium">
+                      {metric.rate !== null ? `${metric.rate}%` : "—"}
+                    </span>
+                  </div>
+                </div>
+                <p className={`mt-2 text-center text-xs font-medium ${c.label}`}>
+                  {metric.fromStage} to {metric.toStage}
+                </p>
+                <p className={`mt-1 text-xs ${c.sub}`}>conversion</p>
+              </div>
+            );
+          })}
+
+          {analytics.timeInStage.map((metric) => (
+            <div key={metric.stage} className="rounded-lg bg-gray-50 p-4">
+              <p className="text-xs font-medium text-gray-500">Avg in {metric.stage}</p>
+              <p className="mt-2 text-3xl font-medium text-gray-800">
+                {metric.averageDays !== null ? metric.averageDays : "—"}
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                {metric.averageDays === 1 ? "day" : "days"} in stage
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Create job form (toggled) */}
       {showForm && (
@@ -731,13 +801,14 @@ export default function DashboardPage() {
                       <StageSelector
                         jobId={job.id}
                         currentStage={job.stage}
-                        onStageChange={(updatedJob) =>
+                        onStageChange={async (updatedJob) => {
                           setJobs((prev) =>
                             prev.map((j) =>
                               j.id === job.id ? { ...j, stage: updatedJob.stage } : j
                             )
-                          )
-                        }
+                          );
+                          await refreshAnalytics();
+                        }}
                       />
                     </div>
                     <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-3 text-sm">
