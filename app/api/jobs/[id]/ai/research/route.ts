@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { google } from "@ai-sdk/google";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
-import { RESEARCH_PROMPT } from "@/lib/prompts/research";
+import { RESEARCH_PROMPT, RESEARCH_QUESTION_PROMPT } from "@/lib/prompts/research";
 import { withHandler } from "@/lib/api";
 import { logger } from "@/lib/logger";
 
@@ -11,7 +11,7 @@ const MAX_CONTEXT_LENGTH = 1000;
 
 // ---------------------------------------------------------------------------
 // POST /api/jobs/[id]/ai/research
-// Body: { context: string } — user's research questions / focus
+// Body: { context?: string } — optional user question or focus
 // ---------------------------------------------------------------------------
 export const POST = withHandler(
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
@@ -45,10 +45,6 @@ export const POST = withHandler(
     const raw = (body as Record<string, unknown>).context;
     const context = typeof raw === "string" ? raw.trim() : "";
 
-    if (!context) {
-      return NextResponse.json({ error: "context is required." }, { status: 400 });
-    }
-
     if (context.length > MAX_CONTEXT_LENGTH) {
       return NextResponse.json(
         { error: `context must be ${MAX_CONTEXT_LENGTH} characters or fewer.` },
@@ -56,16 +52,22 @@ export const POST = withHandler(
       );
     }
 
-    const filledPrompt = RESEARCH_PROMPT.replace(/\{\{company\}\}/g, job.company)
-      .replace(/\{\{job_title\}\}/g, job.title)
-      .replace(/\{\{job_description\}\}/g, job.description ?? "(none provided)")
-      .replace(/\{\{user_context\}\}/g, context);
+    const fill = (template: string) =>
+      template
+        .replace(/\{\{company\}\}/g, job.company)
+        .replace(/\{\{job_title\}\}/g, job.title)
+        .replace(/\{\{job_description\}\}/g, job.description ?? "(none provided)")
+        .replace(/\{\{user_context\}\}/g, context);
+
+    const filledPrompt = fill(context ? RESEARCH_QUESTION_PROMPT : RESEARCH_PROMPT);
 
     try {
       const { text } = await generateText({
-        model: google(process.env.GEMINI_MODEL ?? "gemini-2.5-flash"),
+        model: google(process.env.GEMINI_MODEL ?? "gemini-2.5-flash", {
+          useSearchGrounding: true,
+        }),
         prompt: filledPrompt,
-        maxTokens: 1500,
+        maxTokens: 8192,
       });
 
       return NextResponse.json({ draft: text });

@@ -77,7 +77,7 @@ export function CompanyResearchSection({
           <textarea
             id="research-context"
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-[80px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none"
-            placeholder={`e.g. What is ${jobCompany}'s engineering interview style? Any recent news?`}
+            placeholder={`Optional — ask a specific question, e.g. "What is ${jobCompany}'s interview process?" Leave blank for a full research brief.`}
             value={context}
             onChange={(e) => setContext(e.target.value)}
             maxLength={1000}
@@ -85,11 +85,7 @@ export function CompanyResearchSection({
           <p className="text-muted-foreground text-xs">{context.length} / 1000</p>
         </div>
 
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating || !context.trim()}
-          className="w-full"
-        >
+        <Button onClick={handleGenerate} disabled={isGenerating} className="w-full">
           {isGenerating ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
