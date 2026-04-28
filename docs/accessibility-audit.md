@@ -12,10 +12,12 @@ Dates: 2026-04-27 (job detail, local), 2026-04-28 (dashboard, deployed)
 
 ## Pages Audited
 
-| Page       | URL          | Lighthouse Accessibility Score |
-| ---------- | ------------ | ------------------------------ |
-| Job Detail | `/jobs/[id]` | 83                             |
-| Dashboard  | `/dashboard` | 88                             |
+| Page       | URL          | Before (Accessibility) | After (Performance) | After (Accessibility) | After (Best Practices) | After (SEO) |
+| ---------- | ------------ | ---------------------- | ------------------- | --------------------- | ---------------------- | ----------- |
+| Dashboard  | `/dashboard` | 88                     | 99                  | 96                    | 100                    | 100         |
+| Job Detail | `/jobs/[id]` | 83                     | 100                 | 100                   | 100                    | 100         |
+
+> Post-fix scores captured on deployed app (meridian-1159.vercel.app).
 
 ---
 
