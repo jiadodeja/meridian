@@ -106,7 +106,9 @@ FormLabel.displayName = "FormLabel";
 const FormControl = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   ({ children }, _ref) => {
     const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
-    const child = React.Children.only(children as React.ReactElement);
+    const child = React.Children.only(
+      children as React.ReactElement<React.HTMLAttributes<HTMLElement>>
+    );
     return React.cloneElement(child, {
       id: formItemId,
       "aria-describedby": !error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`,
