@@ -77,20 +77,24 @@ describe("POST /api/jobs/[id]/ai/research", () => {
     );
   });
 
-  it("returns 400 when context is missing", async () => {
+  it("generates a generic brief when context is missing", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue(baseJob);
+    mockGenerateText.mockResolvedValue({ text: "Generic research brief..." });
     const res = await POST(makeRequest({}), makeParams());
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/context is required/i);
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.draft).toBe("Generic research brief...");
   });
 
-  it("returns 400 when context is an empty string", async () => {
+  it("generates a generic brief when context is an empty string", async () => {
     auth();
     mockJobFindFirst.mockResolvedValue(baseJob);
+    mockGenerateText.mockResolvedValue({ text: "Generic research brief..." });
     const res = await POST(makeRequest({ context: "   " }), makeParams());
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/context is required/i);
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.draft).toBe("Generic research brief...");
   });
 
   it("returns 400 when context exceeds 1000 characters", async () => {
